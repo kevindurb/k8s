@@ -18,6 +18,18 @@ The qBittorrent workload SHALL route all peer traffic exclusively through a Mull
 - **WHEN** the Mullvad exit node becomes unreachable while torrents are active
 - **THEN** the sidecar is restarted and torrent traffic resumes only over the tunnel, never in the clear
 
+### Requirement: Pod egress is restricted to tunnel prerequisites
+
+The qBittorrent pod's network policy SHALL drop all egress except the DNS and protocol traffic required to maintain the Tailscale/Mullvad tunnel itself. Direct application traffic from the pod SHALL be impossible even if application-level proxy settings are misconfigured.
+
+#### Scenario: Direct egress is rejected
+- **WHEN** any process in the pod attempts a direct outbound connection other than kube-dns, WireGuard (UDP 51820), STUN (UDP 3478), or HTTPS (TCP 443, used by the control plane/DERP relays)
+- **THEN** the connection is dropped at the network layer
+
+#### Scenario: Misconfigured client cannot leak
+- **WHEN** the download client's proxy settings are reset or disabled
+- **THEN** peer/tracker traffic is dropped by the pod's egress policy rather than egressing the cluster network
+
 ### Requirement: Releases are imported by copy, not hardlink
 
 Radarr and Sonarr SHALL import completed downloads by copying files into the library (`/media/Movies`, `/media/TV Shows`). The import SHALL NOT rely on filesystem hardlinks between the download directory and the library.

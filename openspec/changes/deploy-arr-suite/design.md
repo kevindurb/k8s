@@ -64,6 +64,7 @@ New sealed secrets: `qbittorrent-ts-auth-key` (replaced — new tag), and Seerr/
 - **[Risk] Copy import doubles I/O per import** → Sequential single imports, NFSv4.2 with 1024 MB r/wsize; acceptable for household volume. (User-chosen over hardlinks with full awareness of the trade.)
 - **[Risk] `app-pod-hardening` breaks upstream images** (e.g. uid mismatch, read-only rootfs) → verify each pod starts clean under the component at apply time; fall back to tmp-dirs-only for the offending app and note it in the PR.
 - **[Risk] Seerr upstream is young (v3.x)** → pin digest; Renovate handles bumps; SQLite keeps blast radius to its own PVC.
+- **[Trade-off] The egress policy keeps TCP 443 open** because the Tailscale control plane and DERP relays ride it; a misconfigured client could in theory drive torrent traffic over TCP 443. It cannot use any other port, and this is tighter than the status quo ante (no policy at all). If ever needed, the next step is DERP IP pinning, not port 443 removal.
 - **[Trade-off] gatus qBittorrent check uses the unauthenticated LAN UI** → gatus checks run from inside the cluster (private range), so the WebUI subnet whitelist covers them.
 
 ## Migration Plan
