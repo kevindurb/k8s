@@ -20,7 +20,7 @@
 
 - [x] 3.1 Scaffold `apps/prowlarr` with `just tmpl apps prowlarr`; adapt to the stack pattern (image `ghcr.io/home-operations/prowlarr` pinned by digest, `storage-home-drone-03`, `app-pod-hardening`, `app-tmp-dirs`, PVC for config, tailscale Ingress `prowlarr`, gatus check, `app.yml`); verify `kustomize build apps/prowlarr` passes
 - [x] 3.2 Wire into `apps/kustomization.yml` and confirm `just check-kustomize` passes
-- [ ] 3.3 After sync, open Prowlarr UI, add public indexers, and add Radarr and Sonarr as "sync apps" with their API keys; verify indexers appear in both (Settings → Indexers shows Prowlarr-sourced entries)
+- [x] 3.3 Prowlarr wired to Radarr/Sonarr (fullSync, registered via API); added indexers YTS, The Pirate Bay, Nyaa.si, Knaben — all pass Prowlarr tests and appear in Radarr/Sonarr. 1337x/EZTV blocked by Cloudflare from cluster egress (all mirrors) — deferred; would need FlareSolverr or Mullvad-routed Prowlarr
 
 ## 4. Radarr / Sonarr wiring
 
