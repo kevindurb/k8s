@@ -1,0 +1,49 @@
+---
+# Egress lock-down for the qBittorrent pod.
+#
+# The pod carries two containers that share one network namespace:
+#   - tailscale (sidecar): needs DNS, WireGuard/STUN and DERP/control-plane egress
+#   - qbittorrent: should have NO direct egress at all — all torrent traffic is
+#     proxied through SOCKS5 on 127.0.0.1:1055 into the tailscaled sidecar, which
+#     exits via Mullvad. This policy makes that structural instead of
+#     configuration-dependent: even if qBittorrent's proxy settings are reset or
+#     broken, direct peer/tracker traffic is dropped here. Ingress is untouched.
+#
+# Allowed egress:
+#   - UDP/TCP 53 to kube-dns (namespace selector)
+#   - UDP 51820 to anywhere  (WireGuard to the Mullvad exit node)
+#   - UDP 3478               (STUN, path discovery)
+#   - TCP 443                (Tailscale control plane + DERP relays)
+#
+# Known gap, accepted: qBittorrent could still use TCP/443 for direct traffic
+# if its proxy config were broken; closing it would break DERP/control-plane,
+# which is the only way the tunnel itself works. Everything else (6881,
+# arbitrary peer ports, trackers on :80/:6969, HTTP(S) to arbitrary hosts) is
+# dropped. Failing closed: if tailscaled can't reach its control plane or the
+# exit node, the tunnel is down and the app is unreachable — nothing leaks.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-mullvad-only
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: app
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - ports:
+        - protocol: UDP
+          port: 51820
+        - protocol: UDP
+          port: 3478
+        - protocol: TCP
+          port: 443
