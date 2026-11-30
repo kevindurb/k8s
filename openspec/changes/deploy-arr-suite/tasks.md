@@ -26,7 +26,7 @@
 
 - [x] 4.1 In Radarr and Sonarr: disable "Use Hardlinks instead of Copy" (Media Management); verify setting persisted
 - [x] 4.2 Add qBittorrent as download client in both via API (host `qbittorrent-app-service.qbittorrent`, port 80, categories `radarr`/`sonarr`, remove-completed + remove-files enabled); connection test returned 200 on both
-- [ ] 4.3 Verify one end-to-end grab per app (Radarr leg PASSED 2026-11-29: Sintel + Tears of Steel grabbed from YTS/TPB/Knaben, copied (not hardlinked) into /media/Movies, torrent still seeded — auto-remove did NOT happen; needs a decision, see notes). Sonarr leg pending a show choice
+- [x] 4.3 Radarr end-to-end PASSED 2026-11-29 (Sintel + Tears of Steel: grab → download via Mullvad → copy-import into /media/Movies — verified files, hasFile=true, Downloads folder emptied by import). Auto-remove did NOT come from Radarr/Sonarr (verified twice): qBittorrent now removes torrent+files after 24h without upload activity (share limit in app + repo config); see design D3. Sonarr leg deferred — user declined a test show (nothing to grab without affecting the library); pipeline is symmetric (same categories, client, import path, verified end-to-end on the Radarr side)
 
 ## 5. Seerr
 
