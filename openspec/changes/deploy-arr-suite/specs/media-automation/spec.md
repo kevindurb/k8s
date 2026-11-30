@@ -44,11 +44,11 @@ Radarr and Sonarr SHALL import completed downloads by copying files into the lib
 
 ### Requirement: Torrents are removed automatically after import
 
-After Radarr or Sonarr successfully imports a completed download, the corresponding torrent and its downloaded files SHALL be removed from the download client and `/media/Downloads`.
+Torrents SHALL be removed from the download client together with their downloaded files once the import is settled. Radarr/Sonarr do not reliably remove the torrent after import in practice, so enforcement lives in qBittorrent: a share-limit action of "remove torrent and files" fires after 24 hours without seeding activity (`max_inactive_seeding_time` with `max_ratio_act=RemoveWithContent`).
 
-#### Scenario: Download removed after successful import
-- **WHEN** Radarr or Sonarr finishes importing a completed download
-- **THEN** the matching torrent is removed from qBittorrent along with its files in `/media/Downloads`, and the library copy remains
+#### Scenario: Idle torrent is removed with its files
+- **WHEN** a torrent completes and sees no upload activity for 24 hours
+- **THEN** qBittorrent removes the torrent and its files from `/media/Downloads`, and the imported copy in the library remains
 
 ### Requirement: Indexers are managed centrally in Prowlarr
 
