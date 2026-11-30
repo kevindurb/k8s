@@ -52,3 +52,11 @@
 - Configure Bazarr subtitle providers (OpenSubtitles.com account + API key) as a follow-up
 - Consider Seerr notification agent (in-cluster SMTP via `smtp-relay`) as a follow-up
 - Archive this change once merged and verified (`/opsx-archive`)
+
+## 8. TRaSH-guide settings (applied 2026-11-29, manual)
+
+- [x] HEVC custom format (id 1) scored +100 in Ultra-HD and HD-720p/1080p profiles (both apps); YTS/YIFY format (id 2) scored -10000 in both profiles (bans YTS re-encodes from future grabs — flip the score if you ever want them back)
+- [x] Remux already excluded in Ultra-HD (stock profile) — no remux 4K picks
+- [x] enable import of extra files (subtitle files) on import in both apps (Bazarr hand-off); delete empty folders on
+- [x] Deliberately NOT done: quality-definition size ranges (keep defaults), naming schemes kept as-is (already tmdb-tagged/Jellyfin-friendly), no allowed-quality removals (HDTV etc. remain), custom-format library not backfilled (scores apply to future grabs only)
+- [x] Import stays COPY (not TRaSH's hardlink recommendation) per prior decision
