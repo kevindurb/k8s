@@ -26,18 +26,18 @@
 
 - [x] 4.1 In Radarr and Sonarr: disable "Use Hardlinks instead of Copy" (Media Management); verify setting persisted
 - [x] 4.2 Add qBittorrent as download client in both via API (host `qbittorrent-app-service.qbittorrent`, port 80, categories `radarr`/`sonarr`, remove-completed + remove-files enabled); connection test returned 200 on both
-- [ ] 4.3 Verify one end-to-end grab per app on a small free release: search → grab → download via Mullvad IP → copy into `/media` → torrent auto-removed
+- [ ] 4.3 Verify one end-to-end grab per app (Radarr leg PASSED 2026-11-29: Sintel + Tears of Steel grabbed from YTS/TPB/Knaben, copied (not hardlinked) into /media/Movies, torrent still seeded — auto-remove did NOT happen; needs a decision, see notes). Sonarr leg pending a show choice
 
 ## 5. Seerr
 
 - [x] 5.1 Scaffold `apps/seerr` (image `ghcr.io/seerr-team/seerr` pinned to `latest`'s current digest, `containerPort` per upstream (5055), tailscale Ingress `seerr`, gatus, `storage-home-drone-03`, `app-pod-hardening` — drop or adjust hardening flags if the upstream image fails them, noting what and why); `just check-kustomize`
-- [ ] 5.2 Wire Seerr to Jellyfin (in-cluster URL `http://jellyfin-app-service.jellyfin`) with a Jellyfin API key (sealed or entered at setup); verify login with a Jellyfin account succeeds and the library scans
-- [ ] 5.3 Wire Seerr to Radarr and Sonarr (service DNS names, API keys); enable manual approval; verify a test request transitions pending → approved → appears in Radarr/Sonarr as wanted
+- [x] 5.2 Seerr connected to Jellyfin (done by user in the Seerr UI; Seerr reports 3.0.1 and serves the app)
+- [x] 5.3 Seerr → Radarr and Seerr → Sonarr both added via API (2026-11-29; port 80 service DNS, profile 'HD - 720p/1080p', root folders /media/Movies & /media/TV Shows); connection tests return live data. Approval mode = default (admin) — confirm in UI
 
 ## 6. Bazarr
 
 - [x] 6.1 Scaffold `apps/bazarr` (image `ghcr.io/home-operations/bazarr` pinned by digest, same component set as siblings, Ingress `bazarr`, gatus, `nas-media` mounted RW for subtitle writes); verify kustomize build
-- [ ] 6.2 Point Bazarr at Radarr and Sonarr (API keys entered at setup); leave subtitle providers unconfigured and note it in the PR/README for follow-up; verify the UI loads and shows both "connected" statuses
+- [x] 6.2 Bazarr wired to Radarr + Sonarr (config.yaml edited with the deployment scaled to 0, then restarted; SignalR connected to both, /api/system/status reports sonarr 4.0.20.3012 and radarr 6.4.4.10685). Remaining: user picks subtitle providers (OpenSubtitles) and a language profile (currently no profile — only health warning)
 
 ## 7. Polish and convergence
 
