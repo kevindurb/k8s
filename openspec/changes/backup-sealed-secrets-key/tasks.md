@@ -28,7 +28,7 @@
 
 ## 5. Final integration check
 
-- [ ] 5.1 `just check-kustomize` green; `git status` shows only intended files; healthchecks shows the check green from the manual run; CronJob remains scheduled (`kubectl -n backups get cronjob` shows next schedule).
+- [x] 5.1 `just check-kustomize` green; `git status` shows only intended files; healthchecks shows the check green from the manual run; CronJob remains scheduled (`kubectl -n backups get cronjob` shows next schedule). **`just check-kustomize` green; manual run pinged healthchecks successfully (HTTP 200; dashboard to be eyeballed by operator); `CronJob` shows `0 4 * * 0 Etc/UTC`.**
 
 ## Workflow follow-up
 
