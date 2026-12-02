@@ -1,0 +1,136 @@
+---
+# Weekly export of every sealed-secrets key secret (current + rotated) to an
+# age-encrypted artifact on the backup PVC. The age recipient below is public;
+# the corresponding private key never enters the cluster. See docs/secrets.md
+# for the restore procedure and docs/ backups notes for the rationale.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sealed-secrets-backup
+  namespace: backups
+spec:
+  schedule: '0 4 * * 0' # Sundays 04:00 UTC
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: sealed-secrets-backup
+            app.kubernetes.io/component: backup
+        spec:
+          serviceAccountName: sealed-secrets-backup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: app
+              image: alpine:3.24@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: AGE_RECIPIENT
+                  value: age142w22rltrlpsan0war7kzrqrjlc8r4j8q09dlu2crhk0dqng64mqp8vzr5
+                - name: PING_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: sealed-secrets-backup-healthcheck
+                      key: PING_URL
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  set -o pipefail 2>/dev/null || true
+
+                  PATH=/scratch/apkroot/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+                  export PATH
+
+                  # Install tooling into the memory-backed scratch volume. The
+                  # apk database and packages live only in RAM, never on the PVC
+                  # and never in the node's container image store overlay.
+                  REPOS="--repository https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+                  --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/community"
+                  # shellcheck disable=SC2086
+                  apk add --root /scratch/apkroot --initdb --no-cache --usermode --keys-dir /etc/apk/keys $REPOS \
+                    kubectl age yq
+
+                  TS=$(date -u +%Y%m%dT%H%M%SZ)
+                  PLAIN=/scratch/sealed-secrets-key.plain.yaml
+                  trap 'rm -f "$PLAIN"' EXIT HUP INT TERM
+
+                  echo "Exporting sealed-secrets key secrets (run ${TS})"
+                  kubectl get secret -n kube-system -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml \
+                    | yq 'del(.metadata,
+                              .items[].metadata.resourceVersion,
+                              .items[].metadata.uid,
+                              .items[].metadata.managedFields,
+                              .items[].metadata.creationTimestamp,
+                              .items[].metadata.namespace,
+                              .items[].metadata.labels,
+                              .items[].metadata.annotations,
+                              .items[].metadata.ownerReferences)' \
+                    > "$PLAIN"
+
+                  COUNT=$(yq '.items | length' "$PLAIN")
+                  if [ "$COUNT" -lt 1 ]; then
+                    echo "ERROR: no sealedsecrets.bitnami.com/sealed-secrets-key secrets found" >&2
+                    exit 1
+                  fi
+                  echo "Exported ${COUNT} key secret(s): $(yq -r '.items[].metadata.name' "$PLAIN" | tr '\n' ' ')"
+
+                  ENC_NAME="sealed-secrets-key-${TS}.yaml.age"
+                  age -r "$AGE_RECIPIENT" -o "/backup/.tmp-${ENC_NAME}" "$PLAIN"
+                  rm -f "$PLAIN"
+                  mv "/backup/.tmp-${ENC_NAME}" "/backup/${ENC_NAME}"
+
+                  if [ ! -s "/backup/${ENC_NAME}" ]; then
+                    echo "ERROR: artifact is empty" >&2
+                    exit 1
+                  fi
+                  if ! head -c 21 "/backup/${ENC_NAME}" | grep -q 'age-encryption.org/v1'; then
+                    echo "ERROR: artifact does not look like age ciphertext" >&2
+                    exit 1
+                  fi
+
+                  ln -sfn "$ENC_NAME" /backup/.latest.yaml.age.new
+                  mv -T /backup/.latest.yaml.age.new /backup/latest.yaml.age
+
+                  # Keep the 12 most recent dated artifacts.
+                  ls -1 /backup/sealed-secrets-key-*.yaml.age | sort -r | tail -n +13 | while read -r old; do
+                    rm -f -- "$old"
+                  done
+
+                  wget -q -T 10 -O /dev/null "$PING_URL"
+                  echo "OK: wrote /backup/${ENC_NAME} and pinged healthchecks"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 128Mi
+              volumeMounts:
+                - name: scratch
+                  mountPath: /scratch
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: scratch
+              emptyDir:
+                medium: Memory
+                sizeLimit: 256Mi
+            - name: backup
+              persistentVolumeClaim:
+                claimName: sealed-secrets-backup

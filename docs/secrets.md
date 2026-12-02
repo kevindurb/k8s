@@ -51,3 +51,84 @@ just -f platform/sealed-secrets/justfile export-secrets
 ```
 
 **Never commit raw secret values — only `SealedSecret` encrypted data.**
+
+## Backing up and restoring sealed-secrets keys
+
+### What exists
+
+A weekly `CronJob` (`sealed-secrets-backup`, Sundays 04:00 UTC, namespace `backups`) exports every `Secret` in `kube-system` labeled `sealedsecrets.bitnami.com/sealed-secrets-key` — the current key and every rotated key — and stores the result as an age-encrypted artifact on the `sealed-secrets-backup` PVC (`zfs-local`, so zrepl replicates the zvol to the other app nodes like any other `k8s/volumes` dataset).
+
+- Artifacts: `sealed-secrets-key-<UTC timestamp>.yaml.age` in the PVC root, plus a `latest.yaml.age` symlink. The 12 newest artifacts are kept.
+- Each artifact holds a `v1/List` with `type`, `metadata.name` and `data` for each key secret — nothing else. Plaintext exists only in memory during the job; the private `age` key never enters the cluster.
+- The encryption recipient is an age public key committed in `platform/sealed-secrets-backup/cronjob.yml`. The **private key lives only in the operator's password manager** (plus one printed card). If that key is lost, the backups are unrecoverable — nothing else can decrypt them, by design.
+- Success/failure is signaled to healthchecks.io (check name `sealed-secrets-key-backup`); silence means the backup is broken.
+
+### Where the artifact lives
+
+Primary: the PVC in the cluster (mounted at `/backup` inside the backup pods only). Copies: every zrepl replica of the underlying zvol on the other app nodes (and, eventually, the restic→B2 leg once it exists). To pull the file out of a *live* cluster, run a throwaway pod that mounts the PVC read-only:
+
+```sh
+kubectl -n backups run restore-copy --rm -i --restart=Never \
+  --image=alpine:3.24 --overrides='{
+    "spec": {
+      "containers": [{
+        "name": "restore-copy",
+        "image": "alpine:3.24",
+        "command": ["cat", "/backup/latest.yaml.age"],
+        "volumeMounts": [{"name": "backup", "mountPath": "/backup", "readOnly": true}]
+      }],
+      "volumes": [{"name": "backup", "persistentVolumeClaim": {"claimName": "sealed-secrets-backup", "readOnly": true}}]
+    }
+  }' > sealed-secrets-key.yaml.age
+```
+
+(From a dead cluster, read the zvol from any node holding a zrepl replica instead — see the zrepl note below.)
+
+### Restoring the keys (offline procedure)
+
+You need only the artifact and the age private key. No cluster access, network, or sealed-secrets tooling is required to decrypt.
+
+1. Copy the artifact to your workstation (command above, or from a replica).
+2. Decrypt:
+
+   ```sh
+   age -d -i sealed-secrets-backup.agekey sealed-secrets-key.yaml.age > sealed-secrets-keys.yaml
+   ```
+
+3. Sanity-check the result: a `v1/List` whose items each carry `type: Opaque`, `metadata.name` (a `sealed-secrets-key*` name) and `data` (`tls.crt`/`tls.key`). Nothing else should be present.
+4. If the cluster is alive, spot-check that the artifact contains the currently served key — compare fingerprints:
+
+   ```sh
+   kubeseal --fetch-cert --controller-name sealed-secrets-controller --controller-namespace kube-system \
+     | openssl x509 -noout -fingerprint -sha256
+   yq -r '.items[].data."tls.crt"' sealed-secrets-keys.yaml | while read -r c; do
+     printf %s "$c" | base64 -d | openssl x509 -noout -fingerprint -sha256
+   done
+   ```
+
+   The live fingerprint must appear in the list. (On a freshly rebuilt cluster there is nothing to compare against until step 5 is done — verify instead that the controller serves one of the restored keys afterwards.)
+5. Re-apply the keys:
+
+   ```sh
+   kubectl -n kube-system apply -f sealed-secrets-keys.yaml
+   ```
+
+   The stripped YAML carries no `resourceVersion`, so `apply` creates or updates the key secrets in place. **No controller restart is needed** — the controller watches its key secrets and picks them up immediately; previously sealed SealedSecrets decrypt again.
+6. Verify: create a throwaway SealedSecret and confirm the controller unseals it (or confirm an existing application using an old SealedSecret recovers). Delete the throwaway.
+
+### The PV is Retain — do not "clean up" by deleting the PVC/PV
+
+The `zfs-local` StorageClass deletes zvols when a PV is released, which would destroy the only copy of the backup (and zrepl would then prune its replicas too). The PV was manually patched to `reclaimPolicy: Retain` after binding. If you are wiping a namespace or the whole cluster, restore or copy the artifact off first, and never delete the PVC/PV until a replacement is confirmed working. Note that with `Retain`, recreating the PVC later conflicts with the lingering PV — import/clear it by hand when decommissioning for good; that is deliberate friction.
+
+### zrepl replica restore
+
+If the primary pool dies, the pod and PVC go with it, but the zvol holding the artifacts survives on every zrepl peer (`k8s/volumes` replicates to the other app nodes). Recovery: pick a surviving replica, `zfs send`/`zfs receive` it (or `zfs rollback` if a replica on the same node is current), then either temporarily mount the snapshot/clone on a node and copy the artifact out, or re-create a PV referencing the restored zvol so the `backups` namespace PVC binds again. The artifact is only kilobytes — if in doubt, copy it out before touching zvols.
+
+### Quarterly drill
+
+Cadence: once a quarter, reusing the restore procedure above end-to-end. Compare the decrypted artifact's fingerprints against `kubeseal --fetch-cert` on the live cluster (step 4). Success = fingerprint match; failure = treat as an incident and fix the backup before anything else. Record each drill below.
+
+| Date       | Artifact                          | Result |
+|------------|-----------------------------------|--------|
+| 2026-12-01 | initial deploy (see change tasks) | n/a    |
+

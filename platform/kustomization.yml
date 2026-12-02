@@ -7,6 +7,7 @@ resources:
   - ./mosquitto/app.yml
   - ./pocket-id/app.yml
   - ./sealed-secrets/app.yml
+  - ./sealed-secrets-backup/app.yml
   - ./semaphore/app.yml
   - ./smtp-relay/app.yml
   - ./zigbee2mqtt/app.yml

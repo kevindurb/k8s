@@ -1,0 +1,17 @@
+---
+# Backup artifact store. zfs-local lands the zvol in the replicated k8s/volumes
+# dataset, so zrepl copies it to peer nodes; the planned restic->B2 leg will
+# pick it up from there. NOTE: after this PVC binds, patch the PV to
+# reclaimPolicy: Retain (one-time manual step — see the change notes / docs).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sealed-secrets-backup
+  namespace: backups
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: zfs-local
+  resources:
+    requests:
+      storage: 1Gi
