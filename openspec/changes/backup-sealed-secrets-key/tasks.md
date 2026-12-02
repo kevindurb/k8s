@@ -2,7 +2,7 @@
 
 ## 1. Operator prerequisites (manual, off-cluster)
 
-- [ ] 1.1 Generate the age keypair offline (`age-keygen`); store the private key in the password manager (plus one offline copy, e.g. printed card); record the public recipient string. Verify: `age-keygen -y` reproduces the committed public key from the private key file, then the plaintext file is securely deleted. **DONE except plaintext deletion: keypair generated 2026-12-01, `age-keygen -y` matches the committed recipient `age142w22rltrlpsan0war7kzrqrjlc8r4j8q09dlu2crhk0dqng64mqp8vzr5`; private key awaits password-manager confirmation before shredding.**
+- [x] 1.1 Generate the age keypair offline (`age-keygen`); store the private key in the password manager (plus one offline copy, e.g. printed card); record the public recipient string. Verify: `age-keygen -y` reproduced the committed public key from the private key file (`age142w22rltrlpsan0war7kzrqrjlc8r4j8q09dlu2crhk0dqng64mqp8vzr5`), and the plaintext file was securely deleted (`shred -u`) after the operator confirmed password-manager storage.
 - [x] 1.2 Create a healthchecks.io check named `sealed-secrets-key-backup` (period 7 days, grace 1 day); record the ping URL. Verify: check appears in the healthchecks dashboard in "new/waiting" state. **Check created by operator; ping URL recorded 2026-12-02; first job run pinged it successfully (job log).**
 - [x] 1.3 Seal the ping URL into `platform/sealed-secrets-backup/healthcheck-sealed-secret.yml` (new `SealedSecret` in the `backups` namespace; mirror the existing per-node pinger pattern). Verify: no plaintext ping URL in the rendered kustomize output (`kustomize build platform/sealed-secrets-backup | grep -i healthchecks.io` shows only the sealed blob).
 
