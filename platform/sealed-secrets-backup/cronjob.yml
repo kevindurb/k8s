@@ -36,7 +36,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: app
-              image: alpine:3.24@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b
+              image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
