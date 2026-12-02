@@ -130,5 +130,5 @@ Cadence: once a quarter, reusing the restore procedure above end-to-end. Compare
 
 | Date       | Artifact                          | Result |
 |------------|-----------------------------------|--------|
-| 2026-12-01 | initial deploy (see change tasks) | n/a    |
+| 2026-12-02 | `sealed-secrets-key-20261202T135714Z.yaml.age` | PASS — restored `sealed-secrets-keyqmjnw` fingerprint matches `kubeseal --fetch-cert` (F8:23:5B:C2:D7:FE:C2:F5:AB:15:10:25:99:83:C0:12:F9:F6:F4:7D:6A:C0:FF:70:D6:CA:CD:D1:A5:80:4D:91) |
 
