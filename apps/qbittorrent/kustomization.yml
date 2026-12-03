@@ -6,6 +6,7 @@ namePrefix: qbittorrent-
 resources:
   - ./deployment.yml
   - ./network-policy.yml
+  - ./ts-auth-key-bitwarden-secret.yml
 components:
   - ../../components/storage-home-drone-03
   - ../../components/nas-media
