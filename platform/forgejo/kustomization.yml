@@ -4,7 +4,9 @@ kind: Kustomization
 
 namespace: forgejo
 
-resources: []
+resources:
+  - ./forgejo-admin-bitwarden-secret.yml
+  - ./forgejo-oidc-bitwarden-secret.yml
 
 configMapGenerator:
   - name: gatus
