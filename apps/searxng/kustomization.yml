@@ -5,7 +5,6 @@ namespace: searxng
 namePrefix: searxng-
 resources:
   - ./deployment.yml
-  - ./searxng-sealed-secret.yml
 components:
   - ../../components/app-pod-hardening
   - ../../components/app-tmp-dirs
