@@ -30,13 +30,14 @@ that repo, tracked here as a checklist item).
 ## Decisions
 
 ### 1. Gate on proof, then delete in dependency order
-Order: (1) confirm all repos green on forgejo + mirrors healthy; (2) remove
-Argo Applications and git manifests (stop GitOps from recreating);
-(3) `kubectl delete` namespaces/PVCs/CRDs — PVCs **after** `tsgit-repos` has
-served as migration source only while still needed (it will be unmounted; the
-bare repos' canonical home after migration is forgejo, so deleting is correct);
-(4) spec removal + archive `add-tsgit-ci`; (5) kevindurb/infra policy PR;
-(6) doc sweep.
+Order: (1) confirm the mirror is green and forgejo has tsgit's `dotfiles`
+history; (2) remove Argo Applications and git manifests (stop GitOps from
+recreating); (3) `kubectl delete` namespaces/PVCs/CRDs — PVCs **after**
+`tsgit-repos` has served as migration source only while still needed (it will be
+unmounted; the bare repos' canonical home after migration is forgejo, so
+deleting is correct) — plus the `prune: false` tailscale CRs (decision 6);
+(4) kevindurb/infra policy PR, only once the `tag:tekton` devices are gone;
+(5) spec removal + archive `add-tsgit-ci --skip-specs`; (6) doc sweep.
 Rationale: Argo `prune: false` means git deletion alone leaves orphans — the
 manual deletes are explicit, reviewable tasks, not an accident waiting to be
 discovered later.
@@ -51,8 +52,9 @@ so exactly the same set goes that was installed.
 ### 3. `add-tsgit-ci` is archived, not completed
 It reached 22/23 tasks with the final report outstanding. Archiving records
 the true end state (superseded by forgejo CI) rather than pretending it was
-"finished". `openspec archive add-tsgit-ci` with a note. The one remaining
-task (post-merge verification report) is moot once tsgit is gone.
+"finished". It must be archived with `--skip-specs` (decision 7), with a note.
+The one remaining task (post-merge verification report) is moot once tsgit is
+gone.
 
 ### 4. `specs/tsgit/` is removed, not marked deprecated
 The capability is gone; a "deprecated" spec would misdescribe the cluster. The
@@ -63,26 +65,53 @@ Push mirrors (configured in `add-forgejo-runner`) are the public read path; they
 are deliberately untouched here. This change does not touch DNS, GitHub, or
 GHCR.
 
+### 6. `prune: false` makes the tailscale CRs an explicit deletion, not a sync
+The `tailscale` Application is `prune: false`, so removing the `tsgit-egress`
+ProxyGroup and the `tsgit` ExternalName Service from git leaves both running.
+They are deleted by hand in section 3, before the policy PR: the ProxyGroup
+holds two tailnet devices tagged `tag:tekton`, and removing that tag from
+`tagOwners` while the devices exist turns a clean teardown into a failing
+reconcile loop. The operator's derived Services (`ts-tsgit-…`, `ts-tekton-hooks-…`)
+carry no ownerReferences, so they get an explicit sweep too rather than being
+assumed collected.
+
+### 7. `add-tsgit-ci` is archived with `--skip-specs`
+Its delta creates a **new** capability `tsgit-ci` (8 ADDED requirements about
+polling Tekton builds), not a change to `tsgit`. A plain archive would publish
+`openspec/specs/tsgit-ci/spec.md` describing the stack being deleted, and this
+change's delta only removes `tsgit` — so the dead spec would outlive the
+cleanup and reintroduce the exact confusion the proposal set out to remove.
+`--skip-specs` records the change as superseded without syncing it. The one
+open task (7.3, the handoff report) is moot; the archive commit message says so.
+
 ## Risks / Trade-offs
 
 - [Deleting `tsgit-repos` PVC loses the only copy of repos that were never
-  migrated (the `ci` repo)] → Verified before deletion: only `dotfiles` had
-  content that matters; `ci` was a superseded sketch. Task checklist asserts
-  forgejo has dotfiles with matching SHAs before PVC removal.
+  migrated (the `ci` repo)] → Verified 2026-12-02: `ci.git` is a single commit
+  of 232K ("add README", 2026-11-08) and the owner confirmed it was an
+  experiment — no migration, discard is intended. The checklist asserts forgejo
+  `dotfiles` *contains* tsgit's tip by ancestry (it has moved ahead, so the SHAs
+  differ) before PVC removal.
 - [Orphaned Argo Application confusion] → `kubectl get applications -A | grep -E 'tsgit|tekton'`
   must return empty as a final gate; same for namespaces.
 - [Removing grants breaks something nobody remembered] → the removed grants
-  (`cap/repo`, `cap/hooks`, `cap/funnel`) have exactly one consumer each
-  (tekton egress, tsgit webhook, funnel); all three are deleted in this change.
+  (`cap/repo`, `cap/hooks`, `cap/funnel`) have exactly one live consumer each
+  (tekton egress, tsgit webhook, funnel), all deleted in this change. Caveat:
+  `cap/repo`/`tag:tsgit:443` also had the runner VM (`tag:ci`) as a consumer,
+  granted for the one-time migration; it has been dead since the runner began
+  cloning from forgejo, so the count is two, both dead — the PR confirms no
+  third.
 - [Docs drift] → `docs/tsgit-ci.md` deleted; `docs/forgejo.md` (from the
   add-forgejo-runner work) becomes the only reference.
 
 ## Migration Plan
 
-Order: spec delta merge → verify (grep) → decommission cluster objects →
-infra PR → archive change → final sweep. Rollback: none needed at this stage —
-everything deleted here is already unused; restoration would mean reverting
-this change's git commits and re-applying (kept possible by git history).
+Order: mirror green (proves the successor works) → spec delta merge → verify
+(grep) → decommission cluster objects incl. the `prune: false` tailscale CRs →
+infra PR → archive `add-tsgit-ci --skip-specs` → final sweep. Rollback: none
+needed at this stage — everything deleted here is already unused; restoration
+would mean reverting this change's git commits and re-applying (kept possible by
+git history).
 
 ## Open Questions
 

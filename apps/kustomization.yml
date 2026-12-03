@@ -33,7 +33,6 @@ resources:
 - ./minecraft/app.yml
 - ./pokesim/app.yml
 - ./f1timing/app.yml
-- ./tsgit/app.yml
 - ./browser/app.yml
 - ./music-assistant/app.yml
 - ./prowlarr/app.yml
