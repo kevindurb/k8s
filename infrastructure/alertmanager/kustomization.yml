@@ -7,6 +7,7 @@ namePrefix: alertmanager-
 
 resources:
   - ./alertmanager.yml
+  - ./secret-bitwarden-secret.yml
 
 components:
   - ../../components/storage-home-drone-03

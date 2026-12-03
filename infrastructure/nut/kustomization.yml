@@ -7,6 +7,7 @@ namePrefix: nut-
 
 resources:
   - ./deployment.yml
+  - ./upsd-users-bitwarden-secret.yml
 
 configMapGenerator:
   - name: app-config
