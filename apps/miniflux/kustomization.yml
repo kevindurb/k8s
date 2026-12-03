@@ -6,7 +6,6 @@ namePrefix: miniflux-
 resources:
   - ./deployment.yml
   - ./postgres.yml
-  - ./postgres-sealed-secret.yml
   - ./oidc-bitwarden-secret.yml
 components:
   - ../../components/storage-home-drone-03

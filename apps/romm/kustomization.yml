@@ -9,8 +9,6 @@ resources:
   - ./deployment.yml
   - ./library.yml
   - ./mariadb.yml
-  - ./secret-sealed-secret.yml
-  - ./mariadb-sealed-secret.yml
 
 components:
   - ../../components/storage-home-drone-01
