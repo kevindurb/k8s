@@ -18,14 +18,63 @@ Non-sensitive identifiers: organization `575f69b2-49f4-456d-bd6f-b14101103188`, 
 
 Bitwarden's current Secrets Manager create/update API limits the encrypted value field to 35,000 characters (`EncryptedStringLength(35000)` in `SecretCreateRequestModel` and `SecretUpdateRequestModel`). The three values called out for size review are valid UTF-8 and far below that encrypted-field budget even after encoding/encryption overhead: `ci-runner/ci-runner-cloudinit:userData` is 1,190 bytes, `nut/nut-upsd-users:upsd.users` is 51 bytes, and `semaphore/semaphore-secret:SEMAPHORE_OIDC_PROVIDERS` is 386 bytes. These measurements contain no secret material.
 
+### Token bootstrap and rotation
+
+The access token is a high-value bootstrap credential. Never put it in Git, shell history, command arguments, logs, or chat. Generate tokens in the BSM machine-account page and keep the previous token valid until every namespace copy and dependent workload has been verified.
+
+Bootstrap the staging copy with a hidden prompt. Bash:
+
+```bash
+read -rsp 'Bitwarden access token: ' BWS_TOKEN; echo
+printf '%s' "$BWS_TOKEN" | kubectl -n default create secret generic bw-auth-token --from-file=token=/dev/stdin
+unset BWS_TOKEN
+```
+
+Fish:
+
+```fish
+read --silent --prompt-str 'Bitwarden access token: ' BWS_TOKEN; echo
+printf '%s' "$BWS_TOKEN" | kubectl -n default create secret generic bw-auth-token --from-file=token=/dev/stdin
+set --erase BWS_TOKEN
+```
+
+For a new namespace, copy the already-bootstrapped source without printing its value:
+
+```bash
+NS=example
+kubectl -n default get secret bw-auth-token -o json \
+  | jq --arg namespace "$NS" '{apiVersion: "v1", kind: "Secret", metadata: {name: "bw-auth-token", namespace: $namespace}, type: "Opaque", data: {token: .data.token}}' \
+  | kubectl create -f -
+```
+
+To reissue the token:
+
+1. Create the replacement access token in BSM while leaving the old token active.
+2. `kubectl -n default delete secret bw-auth-token`, then bootstrap the replacement with the hidden-prompt command above.
+3. Replace each namespace copy in place without putting the value in arguments. This coalesces the per-namespace target metadata with the staged token and passes both objects through a pipe:
+
+   ```bash
+   for NS in $(kubectl get bitwardensecrets.k8s.bitwarden.com -A -o json | jq -r '.items[].metadata.namespace' | sort -u); do
+     kubectl -n "$NS" get secret bw-auth-token -o json \
+       | jq -s '.[0].data.token = .[1].data.token | .[0]' - \
+           <(kubectl -n default get secret bw-auth-token -o json) \
+       | kubectl replace -f -
+   done
+   ```
+
+4. Wait at least one 300-second refresh interval. Verify every `BitwardenSecret` reports a current `SuccessfulSync` condition/last-success timestamp, the Prometheus target and alerts are healthy, and affected applications still run.
+5. Revoke the old token only after all copies and the operator have succeeded with the replacement.
+
+For cluster reconstruction, restore or reissue the machine token first, bootstrap `default/bw-auth-token`, install the `bws-operator` Application, copy the token to each namespace, then sync the declarative `BitwardenSecret` resources. Existing native Secrets need no migration during a temporary BSM outage.
+
 ### Deployed synchronization components
 
 - Argo CD Application: `bws-operator`, pinned to chart `sm-operator` **2.0.3** from `https://charts.bitwarden.com/`.
 - Operator image: `ghcr.io/bitwarden/sm-operator:2.1.0`.
 - Namespace: `sm-operator-system`; refresh interval: **300 seconds** (the chart minimum is 180 seconds); cloud region: **US**.
 - CRD: `bitwardensecrets.k8s.bitwarden.com`, served/storage version **`k8s.bitwarden.com/v1`**.
-- Metrics: authenticated HTTPS on the chart's metrics Service at port 8443. The existing native Prometheus configuration scrapes it with the Prometheus service-account token; there is no Prometheus Operator or ServiceMonitor dependency.
-- kube-state-metrics exports each `BitwardenSecret`'s creation time, `SuccessfulSync` condition, and `lastSuccessfulSyncTime`. Native Prometheus rules alert on reconciliation errors, failed synchronization, and successful synchronization older than three refresh intervals (15 minutes), routed through Alertmanager.
+- Metrics: authenticated HTTPS on the chart's metrics Service at port 8443. The existing native Prometheus configuration scrapes it with the Prometheus service-account token; there is no Prometheus Operator or ServiceMonitor dependency. On 2026-12-03, Prometheus reported this target `up` and loaded the synchronization alert group successfully.
+- kube-state-metrics exports each `BitwardenSecret`'s creation time, status condition values and transition times, and `lastSuccessfulSyncTime`. The operator reports a false `FailedSync` condition on failure and a true `SuccessfulSync` condition on success; both can coexist, so failure alerts compare their transition times. Native Prometheus rules alert on reconciliation errors, a failure newer than the last success, and successful synchronization older than three refresh intervals (15 minutes), routed through Alertmanager.
 
 ## Sealed Secrets
 

@@ -33,3 +33,13 @@ spec:
               labelsFromPath:
                 type: [type]
               valueFrom: [status]
+        - name: bitwardensecret_status_condition_last_transition_time
+          help: Unix timestamp of the most recent transition for a BitwardenSecret condition.
+          errorLogV: 10
+          each:
+            type: Gauge
+            gauge:
+              path: [status, conditions]
+              labelsFromPath:
+                type: [type]
+              valueFrom: [lastTransitionTime]

@@ -10,7 +10,7 @@
 ## 2. Operator bootstrap and observability
 
 - [x] 2.1 Add `platform/bws-operator` using the current pinned Bitwarden `sm-operator` chart and register its Application in `platform/kustomization.yml`; verify Argo CD reports the chart healthy and the `BitwardenSecret` CRD is established before adding any CRs.
-- [ ] 2.2 Enable the chart's metrics Service and add a dedicated authenticated HTTPS scrape job to the existing native Prometheus configuration; verify Prometheus scrapes the operator and document the deployed chart, operator image, CRD version, and refresh interval in `docs/secrets.md`.
+- [x] 2.2 Enable the chart's metrics Service and add a dedicated authenticated HTTPS scrape job to the existing native Prometheus configuration; verify Prometheus scrapes the operator and document the deployed chart, operator image, CRD version, and refresh interval in `docs/secrets.md`.
 - [ ] 2.3 Add Prometheus rules for failed reconciliation and stale or missing successful synchronization; verify a deliberately invalid pilot token produces a resource failure and a real Alertmanager notification without changing existing Secret data.
 - [ ] 2.4 Document and rehearse secure token bootstrap and reissue in `docs/secrets.md`; verify no token appears in Git, shell history, process arguments, CI output, or the newly written documentation.
 

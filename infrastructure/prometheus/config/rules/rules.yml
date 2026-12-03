@@ -23,13 +23,24 @@ groups:
           description: The bitwardensecret controller has reported reconciliation errors for 5 minutes.
 
       - alert: BitwardenSecretSyncFailed
-        expr: kube_customresource_bitwardensecret_status_condition{type="SuccessfulSync"} == 0
+        expr: |
+          (
+            kube_customresource_bitwardensecret_status_condition{type="FailedSync"} == 0
+            and on (namespace, name)
+            kube_customresource_bitwardensecret_status_condition_last_transition_time{type="FailedSync"}
+            > on (namespace, name) kube_customresource_bitwardensecret_last_successful_sync_time
+          )
+          or on (namespace, name)
+          (
+            kube_customresource_bitwardensecret_status_condition{type="FailedSync"} == 0
+            unless on (namespace, name) kube_customresource_bitwardensecret_last_successful_sync_time
+          )
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: BitwardenSecret {{ $labels.namespace }}/{{ $labels.name }} is failing synchronization
-          description: SuccessfulSync has been false for 5 minutes. Existing native Secret data remains in place.
+          description: The latest FailedSync condition is newer than the last successful synchronization. Existing native Secret data remains in place.
 
       - alert: BitwardenSecretSyncStale
         expr: |
