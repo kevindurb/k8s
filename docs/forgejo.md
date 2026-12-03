@@ -33,7 +33,7 @@ so the clone URLs shown in the UI are correct.
   Users in `admins` become forgejo admins at next login.
 - The pocket-id client is `forgejo` (callback
   `https://forgejo.beaver-cloud.ts.net/user/oauth2/PocketID/callback`), stored
-  in the `forgejo-oidc` SealedSecret (`platform/forgejo/forgejo-oidc-sealed-secret.yml`).
+  in the `forgejo-oidc` BitwardenSecret (`platform/forgejo/forgejo-oidc-bitwarden-secret.yml`).
 - New users are auto-provisioned from OIDC claims on first login
   (`[oauth2_client] ENABLE_AUTO_REGISTRATION = true`). Username comes from the
   pocket-id `preferred_username`/nickname claim.
@@ -52,8 +52,8 @@ kubectl exec -n forgejo deploy/forgejo -- \
   --must-change-password=false
 ```
 
-Its password lives in the `forgejo-admin` SealedSecret
-(`platform/forgejo/forgejo-admin-sealed-secret.yml`, keys `username`/`password`).
+Its password lives in the `forgejo-admin` BitwardenSecret
+(`platform/forgejo/forgejo-admin-bitwarden-secret.yml`, keys `username`/`password`).
 Use it to recover from a broken SSO deployment. Local password sign-in is
 disabled (`[service] ENABLE_INTERNAL_SIGNIN = false`), so break-glass means:
 flip that value back to `true` in `platform/forgejo/app.yml`, let Argo CD roll
@@ -108,17 +108,17 @@ root — state does not survive VM recreation).
     through the LAN router (`tag:router → tag:apps:443`) — is no longer
     load-bearing; the router grant may be removed later.
   - **Ephemeral key**: the auth key is reusable + ephemeral (VM recreations
-    don't accumulate device entries) and lives only in the
-    `ci-runner-cloudinit` SealedSecret. Rotation: mint a new `tag:ci` key in
-    the Tailscale admin console → re-seal `ci-runner-cloudinit` with the new
-    value in the `tailscale-authkey` key and updated `userData`
-    (`kubectl create secret --dry-run=client -o yaml | kubeseal`, per
-    `docs/secrets.md`) → `kubectl -n ci-runner delete vmi ci-runner` to
-    recreate. The old key should be revoked in the admin console.
+    don't accumulate device entries) and lives only through the
+    `ci-runner-cloudinit` BitwardenSecret. Rotation: mint a new `tag:ci` key in
+    the Tailscale admin console → update both BSM entries
+    `ci-runner/ci-runner-cloudinit/tailscale-authkey` and `.../userData` (the
+    key is embedded in cloud-init) → wait for synchronization →
+    `kubectl -n ci-runner delete vmi ci-runner` to recreate and re-register.
+    Revoke the old key in the admin console only after the new VM is healthy.
   - **Note**: cloud-init's NoCloud datasource only exposes the `userData`
     key to the guest, so the key travels inside `userData` itself (a
     `write_files` entry to `/run/tailscale-authkey`); the separate
-    `tailscale-authkey` key in the same SealedSecret is kept for rotation
+    `tailscale-authkey` key in the same BitwardenSecret is kept for rotation
     bookkeeping. `tailscale-up.service` shreds the file after first use.
 
 - **Image**: `ghcr.io/kevindurb/ci-runner` (bootc, Fedora 44): podman,
@@ -145,7 +145,7 @@ root — state does not survive VM recreation).
   namespaces/KVM, so `image-builder` can run there and the GHCR round-trip
   disappears. Until then, the release-asset flow above stands.
 - **Registration**: first boot, cloud-init (`ci-runner-cloudinit`
-  SealedSecret → NoCloud `userData`) writes `/etc/forgejo-runner/config.yaml`
+  BitwardenSecret → NoCloud `userData`) writes `/etc/forgejo-runner/config.yaml`
   (capacity 1, labels `self-hosted,linux`), registers with
   `forgejo-runner register --no-interactive` using the token in
   `/run/secrets/ci-runner-token` (tmpfs, deleted after registration), chowns
@@ -183,12 +183,14 @@ root — state does not survive VM recreation).
   and `zstd -d` the `<run-id>.log.zst`.
 - **Adding/replacing runners**: bump `infrastructure/ci-runner/vm.yaml`
   (`containerDisk` tag) and let Argo sync. For a *second* runner, copy the
-  app with a new name and a fresh registration token sealed separately.
+  app with a new name and a fresh registration token in its own BSM entry and
+  BitwardenSecret.
 - **Rotating the registration token**:
   1. `kubectl exec -n forgejo deploy/forgejo -- forgejo actions generate-runner-token`
-  2. Re-create the `ci-runner-cloudinit` secret with the new token
-     (delete the `SealedSecret`, re-seal, commit, let Argo apply).
-  3. `kubectl -n ci-runner delete vmi ci-runner` — it re-registers on boot.
+  2. Update the token inside the `ci-runner/ci-runner-cloudinit/userData` BSM
+     entry (and any separate token entry) without committing plaintext.
+  3. Wait for the 300-second refresh, then `kubectl -n ci-runner delete vmi ci-runner`
+     — it re-registers on boot.
   4. Delete the stale runner entry in Site administration → Actions → Runners.
 - **No gatus check** is added for the VM (it has no HTTP endpoint); the
   existing gatus check on the forgejo URL is the availability signal, and
