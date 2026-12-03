@@ -40,7 +40,7 @@ Ansible (`ansible/justfile`, run from `ansible/`): `just ansible <args>` / `just
 `clusters/borg/kustomization.yml` is the entrypoint applied to the (single) cluster and includes three Argo CD `Application` manifests, each pointing at a top-level directory in this repo via `sources[].path`:
 
 - `infrastructure/` — cluster plumbing: networking (metallb, kube-vip, tailscale), storage (node-local ZFS pools via OpenEBS LocalPV-ZFS `zfs-local`, replicated with zrepl; drone-04 serves `/media` over NFS), observability (prometheus, alertmanager, kube-state-metrics, node-exporter, gatus), argocd itself, node-feature-discovery.
-- `platform/` — shared platform services apps depend on: sealed-secrets, smtp-relay, pocket-id, mosquitto, zigbee2mqtt.
+- `platform/` — shared platform services apps depend on: `bws-operator` (Bitwarden Secrets Manager), sealed-secrets (rollback-only until retirement), smtp-relay, pocket-id, mosquitto, zigbee2mqtt.
 - `apps/` — user-facing applications (jellyfin, nextcloud, radarr/sonarr, syncthing, home-assistant, etc.), plus an `AppProject` (`apps/project.yml`) and one Argo CD `Application` per app (each app dir has its own `app.yml`).
 
 Each subdirectory under these three trees is a Kustomize root with its own `kustomization.yml`; the parent dir's `kustomization.yml` just lists them as resources (see `apps/kustomization.yml`). Argo CD auto-syncs everything (`automated.enabled: true`, `selfHeal: true`, `prune: false`) — pruning is intentionally off, so removing an app requires deleting its resource line from the parent kustomization _and_ removing the Argo CD Application manually (or letting it go orphaned) rather than relying on prune.
@@ -73,9 +73,11 @@ Components are additive/patch-only; always check whether an existing component c
 
 ### Secrets
 
-Secrets are managed via sealed secrets (`platform/sealed-secrets`, Bitnami's `sealed-secrets` controller deployed in `kube-system`): commit `SealedSecret` CRs encrypted with the cluster key (e.g. `apps/linkding/oidc-sealed-secret.yml`) and the controller unseals them into native k8s `Secret`s, consumed via normal `env[].valueFrom.secretKeyRef` or `envFrom.secretRef`. Workflow documented in `docs/secrets.md`: `kubectl create secret ... --dry-run=client -o yaml` piped through `kubeseal`, then commit the `SealedSecret`. The controller's private key is the root of trust — back it up (`just -f platform/sealed-secrets/justfile export-secrets`). Never commit raw secret values.
+Secrets are managed in Bitwarden Secrets Manager (BSM) and synchronized by Bitwarden's `sm-operator` (`platform/bws-operator`, namespace `sm-operator-system`). All entries live in the single BSM project `k8s`; the read-only machine account's token is bootstrapped out of band as `bw-auth-token` in each consuming namespace. Commit a mapped `BitwardenSecret` (for example `apps/linkding/oidc-bitwarden-secret.yml`) containing the organization/project IDs, explicit BSM UUID-to-key mappings, `onlyMappedSecrets: true`, and the token Secret reference. Values are consumed as ordinary native Kubernetes Secrets via `env[].valueFrom.secretKeyRef` or `envFrom.secretRef`.
 
-Note the app `namePrefix` interaction: the generated `Secret` takes the `SealedSecret`'s own (post-`namePrefix`) name, so name it accordingly and reference that name — see `docs/secrets.md`.
+`spec.secretName` must be the final post-`namePrefix` Secret name; Kustomize does not rewrite it. Choose `metadata.name` so the rendered CR gets the intended name, and never let a component rewrite `spec.secretName`. BSM entry names follow `<namespace>/<target-secret>/<secret-key>`.
+
+The full bootstrap, token reissue, rotation, rollback, outage, and recovery procedures are in `docs/secrets.md`. Never commit raw values or machine tokens. Existing SealedSecrets are rollback-only during the migration window and are retired separately.
 
 ### Node OS / provisioning (outside the k8s tree)
 
@@ -105,5 +107,5 @@ GitHub Actions workflows (`.github/workflows/`) rebuild `bootc` and `ansible` co
 - `namespace`/`namePrefix` in `kustomization.yml` match the app directory name.
 - Always add a `gatus` ConfigMap generator entry pointing at that app's `gatus.yml` with label `gatus.io/enabled: 'true'`, so it shows up in the Gatus status page.
 - Ingress uses `ingressClassName: tailscale` with `tailscale.com/proxy-group`/`tailscale.com/tags` annotations, served by the Tailscale operator — plain `Ingress` only, not `HTTPRoute`/Gateway API.
-- Use `SealedSecret`s (via kubeseal, see Secrets section and `docs/secrets.md`) for new secrets.
+- Use BSM-backed `BitwardenSecret`s (see the Secrets section and `docs/secrets.md`) for new secrets; do not add SealedSecrets.
 - Run `kustomize build apps/<name>` (or `just check-kustomize`) before considering a manifest change done.

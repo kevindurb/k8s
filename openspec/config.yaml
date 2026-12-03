@@ -26,7 +26,7 @@ context: |
     inline patches.
   - Routing is plain `Ingress` with `ingressClassName: tailscale` served by the
     Tailscale operator (no HTTPRoute/Gateway API).
-  - Secrets are `SealedSecret`s (kubeseal); never commit raw secret values.
+  - Secrets are BSM-backed `BitwardenSecret` mappings; never commit raw values or machine tokens.
   - Every app has a `gatus.yml` check wired in via the gatus ConfigMap
     generator.
 
