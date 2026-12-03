@@ -7,7 +7,6 @@ namePrefix: semaphore-
 
 resources:
   - ./deployment.yml
-  - ./secret-sealed-secret.yml
 
 components:
   - ../../components/storage-home-drone-03

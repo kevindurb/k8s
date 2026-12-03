@@ -7,7 +7,6 @@ namePrefix: smtp-relay-
 
 resources:
   - ./smtp-relay.yml
-  - ./smtp-relay-sealed-secret.yml
 
 components:
   - ../../components/app-pod-hardening

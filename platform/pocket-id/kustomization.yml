@@ -5,7 +5,6 @@ namespace: pocket-id
 namePrefix: pocket-id-
 resources:
   - ./deployment.yml
-  - ./pocket-id-sealed-secret.yml
 components:
   - ../../components/storage-home-drone-01
   - ../../components/app-pod-hardening

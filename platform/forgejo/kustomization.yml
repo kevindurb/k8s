@@ -4,9 +4,7 @@ kind: Kustomization
 
 namespace: forgejo
 
-resources:
-  - ./forgejo-oidc-sealed-secret.yml
-  - ./forgejo-admin-sealed-secret.yml
+resources: []
 
 configMapGenerator:
   - name: gatus
