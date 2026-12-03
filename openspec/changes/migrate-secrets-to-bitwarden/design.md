@@ -81,7 +81,7 @@ Record only non-sensitive metadata in Git: final Secret name, key names, BSM pro
 
 ### 6. Make synchronization health observable
 
-Enable the chart's metrics and ServiceMonitor support, confirm the current metric names against the deployed version, and add a Prometheus alert for repeated failed reconciliation or a target that exceeds the successful-refresh threshold. Route it through the existing Alertmanager path.
+Enable the chart's metrics Service and add a dedicated authenticated HTTPS scrape job to the existing native Prometheus configuration; the cluster does not run Prometheus Operator or support ServiceMonitor resources. Export `BitwardenSecret` conditions and `lastSuccessfulSyncTime` through kube-state-metrics custom-resource state, and add native Prometheus rules for repeated failed reconciliation, failed status, and a target that exceeds the successful-refresh threshold. Route them through the existing Alertmanager path.
 
 A BSM outage is not a data-loss event: existing native Secrets stay in place. It is an availability event for updates and recovery, so alerting must cover authentication failure, API unavailability, and stale `LastSuccessfulSyncTime`. Gatus is not the primary health signal for this controller.
 

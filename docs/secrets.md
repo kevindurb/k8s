@@ -18,6 +18,15 @@ Non-sensitive identifiers: organization `575f69b2-49f4-456d-bd6f-b14101103188`, 
 
 Bitwarden's current Secrets Manager create/update API limits the encrypted value field to 35,000 characters (`EncryptedStringLength(35000)` in `SecretCreateRequestModel` and `SecretUpdateRequestModel`). The three values called out for size review are valid UTF-8 and far below that encrypted-field budget even after encoding/encryption overhead: `ci-runner/ci-runner-cloudinit:userData` is 1,190 bytes, `nut/nut-upsd-users:upsd.users` is 51 bytes, and `semaphore/semaphore-secret:SEMAPHORE_OIDC_PROVIDERS` is 386 bytes. These measurements contain no secret material.
 
+### Deployed synchronization components
+
+- Argo CD Application: `bws-operator`, pinned to chart `sm-operator` **2.0.3** from `https://charts.bitwarden.com/`.
+- Operator image: `ghcr.io/bitwarden/sm-operator:2.1.0`.
+- Namespace: `sm-operator-system`; refresh interval: **300 seconds** (the chart minimum is 180 seconds); cloud region: **US**.
+- CRD: `bitwardensecrets.k8s.bitwarden.com`, served/storage version **`k8s.bitwarden.com/v1`**.
+- Metrics: authenticated HTTPS on the chart's metrics Service at port 8443. The existing native Prometheus configuration scrapes it with the Prometheus service-account token; there is no Prometheus Operator or ServiceMonitor dependency.
+- kube-state-metrics exports each `BitwardenSecret`'s creation time, `SuccessfulSync` condition, and `lastSuccessfulSyncTime`. Native Prometheus rules alert on reconciliation errors, failed synchronization, and successful synchronization older than three refresh intervals (15 minutes), routed through Alertmanager.
+
 ## Sealed Secrets
 
 Secrets are managed via [sealed secrets](https://github.com/bitnami-labs/sealed-secrets) (`platform/sealed-secrets`): commit `SealedSecret` CRs encrypted with the cluster's private key, and the `sealed-secrets-controller` (chart in `kube-system`, name `sealed-secrets-controller`) unseals them into native k8s `Secret`s that work unchanged with `env[].valueFrom.secretKeyRef` / `envFrom.secretRef`.

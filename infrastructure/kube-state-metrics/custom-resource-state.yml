@@ -1,0 +1,35 @@
+---
+kind: CustomResourceStateMetrics
+spec:
+  resources:
+    - groupVersionKind:
+        group: k8s.bitwarden.com
+        version: v1
+        kind: BitwardenSecret
+      labelsFromPath:
+        name: [metadata, name]
+        namespace: [metadata, namespace]
+      metrics:
+        - name: bitwardensecret_created
+          help: Unix creation timestamp of a BitwardenSecret.
+          each:
+            type: Gauge
+            gauge:
+              path: [metadata, creationTimestamp]
+        - name: bitwardensecret_last_successful_sync_time
+          help: Unix timestamp of the last successful BitwardenSecret synchronization.
+          errorLogV: 10
+          each:
+            type: Gauge
+            gauge:
+              path: [status, lastSuccessfulSyncTime]
+        - name: bitwardensecret_status_condition
+          help: Status conditions reported by a BitwardenSecret.
+          errorLogV: 10
+          each:
+            type: Gauge
+            gauge:
+              path: [status, conditions]
+              labelsFromPath:
+                type: [type]
+              valueFrom: [status]

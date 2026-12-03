@@ -18,6 +18,16 @@ scrape_configs:
     static_configs:
       - targets: ['kube-state-metrics.kube-system.svc.cluster.local:8080']
 
+  - job_name: bitwarden-sm-operator
+    scheme: https
+    tls_config:
+      # The controller generates a self-signed serving certificate. The bearer
+      # token still authenticates Prometheus through the metrics auth filter.
+      insecure_skip_verify: true
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    static_configs:
+      - targets: ['sm-operator-controller-manager-metrics-service.sm-operator-system.svc.cluster.local:8443']
+
   - job_name: kubelet
     kubernetes_sd_configs:
       - role: node

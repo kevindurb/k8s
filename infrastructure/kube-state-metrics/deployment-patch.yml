@@ -1,0 +1,21 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-state-metrics
+  namespace: kube-system
+spec:
+  template:
+    spec:
+      volumes:
+        - name: bitwarden-secret-metrics
+          configMap:
+            name: bitwarden-secret-metrics
+      containers:
+        - name: kube-state-metrics
+          args:
+            - --custom-resource-state-config-file=/etc/bitwarden-secret-metrics/config.yml
+          volumeMounts:
+            - name: bitwarden-secret-metrics
+              mountPath: /etc/bitwarden-secret-metrics
+              readOnly: true

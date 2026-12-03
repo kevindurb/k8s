@@ -6,10 +6,10 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  sources:
-    - repoURL: https://github.com/kubernetes/kube-state-metrics.git
-      targetRevision: v2.20.0
-      path: examples/standard
+  source:
+    repoURL: https://github.com/kevindurb/k8s.git
+    targetRevision: HEAD
+    path: infrastructure/kube-state-metrics
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
