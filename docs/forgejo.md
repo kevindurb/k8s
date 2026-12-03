@@ -5,8 +5,8 @@ git), SSH at `forgejo-ssh.beaver-cloud.ts.net:22`. Tailnet-only, no LAN/public
 listeners, no MetalLB addresses. Implemented by the `add-forgejo` change.
 
 > Status: `dotfiles` CI runs on forgejo Actions (self-hosted runner, see
-> below) since 2026-11-27. The Tekton/tsgit stack still serves anything that
-> has not been migrated; its removal is `remove-tsgit-tekton`. See
+> below) since 2026-11-27. The Tekton/tsgit stack was removed on 2026-12-02
+> (`remove-tsgit-tekton`); forgejo is the only forge and CI system. See
 > `openspec/changes/archive/2026-11-27-add-forgejo-runner/`.
 
 ## Access
@@ -100,9 +100,9 @@ root — state does not survive VM recreation).
     resolves to the ingress VIP from inside the VM.
   - **Grants** (`tailnet/policy.hujson` in `kevindurb/infra`): `tag:ci` →
     `tag:apps:443` (this is what lets the runner reach forgejo directly),
-    plus the pre-existing `svc:argocd:443`, `tag:ai:443` (Aperture, `ci-agents`
-    bucket — shared with the GitHub Actions runners), `tag:tsgit:443`
-    (`cap/repo`, read). Inbound SSH is `group:admins → tag:ci` (`root` +
+    plus the pre-existing `svc:argocd:443` and `tag:ai:443` (Aperture,
+    `ci-agents` bucket — shared with the GitHub Actions runners). Inbound SSH
+    is `group:admins → tag:ci` (`root` +
     `autogroup:nonroot`), enforced by the tailnet policy, not by sshd config.
   - The old path — pod-network egress SNAT'd to the node IP, hairpinning
     through the LAN router (`tag:router → tag:apps:443`) — is no longer
@@ -220,32 +220,31 @@ JS actions run on the VM's nodejs 22.
 
 ## Migration from tsgit
 
-Status as of 2026-11-27: `kevindurb/dotfiles` was migrated with full history
-(`git push --mirror`); tip SHA matches tsgit (`be37d6c`). SSH clone/push from a
-tailnet peer verified.
+tsgit was decommissioned on 2026-12-02 (`remove-tsgit-tekton`); forgejo is now
+the only forge and CI system. The migration itself completed 2026-11-27:
+`kevindurb/dotfiles` moved with full history (`git push --mirror`; tsgit tip
+`be37d6c` is an ancestor of forgejo `main`) and SSH clone/push from a tailnet
+peer was verified.
 
-- `kevindurb/dotfiles` — migrated. **GitHub mirror is now CI-driven (since
-  2026-11-27)**: `.forgejo/workflows/mirror.yml` on forgejo runs on every
-  push to any branch/tag, hourly, and on demand. It mints a short-lived
+- `kevindurb/dotfiles` — migrated, and the only repo with CI here. **GitHub
+  mirror is CI-driven (since 2026-11-27)**: `.forgejo/workflows/mirror.yml` runs
+  on every push to any branch/tag, hourly, and on demand. It mints a short-lived
   GitHub App installation token (app `kevindurb-forgejo-mirror`) and
   force-pushes `refs/heads/*` + `refs/tags/*` to `github.com/kevindurb/dotfiles`,
-  then verifies both remotes match. Branches/tags deleted on forgejo are NOT
-  deleted on GitHub. GitHub is otherwise read-only for this repo — commits land
-  on forgejo and flow outward; anything pushed directly to GitHub is
-  overwritten by the next mirror run. Its CI
-  (`.forgejo/workflows/ci.yml`: chezmoi dry-run + shellcheck) runs on the
-  forgejo runner; the Tekton `ci/pipeline.yaml` is kept for reference until
-  `remove-tsgit-tekton` lands.
-- The image-building repos (`bootc`, `containers`, `box`, `ts-forge`) were
-  enumerated 2026-11-27 for migration to the forgejo runner; none are migrated
-  yet (owner decision — runner is amd64-only and these build multi-arch). They
-  keep building on GitHub Actions.
-- `kevindurb/ci` — **stays on tsgit** for now (owner decision, 2026-11-27). It is
-  not migrated and gets no mirror. Revisit when `remove-tsgit-tekton` lands.
-- No other repos exist on tsgit, so the "image-building repos" scope item resolved
-  to exactly these two.
-- CI runs on forgejo for `dotfiles` only; the other migrated repo (`ci`) does
-  not exist on forgejo. Image-building repos remain on GitHub Actions.
+  then verifies the two ref sets match exactly — the action never deletes, so a
+  branch that exists only on GitHub fails the run until it is removed there.
+  GitHub is otherwise read-only for this repo: commits land on forgejo and flow
+  outward; anything pushed directly to GitHub is overwritten by the next mirror
+  run. Its CI (`.forgejo/workflows/ci.yml`: chezmoi dry-run + shellcheck) runs on
+  the forgejo runner.
+- The image-building repos (`bootc`, `containers`, `box`, `ts-forge`) stay on
+  GitHub Actions (owner decision 2026-11-27 — the runner is amd64-only and these
+  build multi-arch); they were never hosted on tsgit.
+- `kevindurb/ci` — discarded with tsgit (owner decision 2026-12-02). It was a
+  one-commit sketch ("add README", 2026-11-08), never migrated and never
+  mirrored.
+- At migration time tsgit hosted only those two repos. Forgejo runs CI for
+  `dotfiles` only; the image-building repos remain on GitHub Actions.
 
 ## GitHub mirror (forgejo → github.com)
 

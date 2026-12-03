@@ -17,7 +17,7 @@ spec:
     spec:
       # The Grafana image runs as uid/gid 472 and writes to /var/lib/grafana.
       # components/app-pod-hardening hardcodes uid/gid 1000, so the context
-      # is spelled out here (same trade-off as apps/tsgit).
+      # is spelled out here (same trade-off as other non-1000-uid apps).
       securityContext:
         runAsNonRoot: true
         runAsUser: 472

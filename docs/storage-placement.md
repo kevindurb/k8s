@@ -315,7 +315,7 @@ else here is one functional group.
 | minecraft | 10Gi / 0.7 |
 | semaphore | 5Gi / 4.9 MiB |
 | miniflux | 1Gi / 126 MiB (postgres) |
-| tsgit ×2, linkding, golink, consignment-app | <0.1 total |
+| linkding, golink, consignment-app | <0.1 total |
 
 ≈ **7 GiB**. `rakazo` is already pinned to `drone-03` in git
 (`apps/rakazo/{workloads,bootstrap,migrate}.yml`), which makes it the natural first

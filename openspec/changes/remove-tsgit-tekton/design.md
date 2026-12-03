@@ -14,18 +14,19 @@ the tsgit + Tekton stack has no remaining users. Its pieces live in:
 - cluster: Argo Applications `tsgit`, `tekton`, `tsgit-ci`; Helm release
   `tekton` (CRDs `pipelines.tekton.dev`, `triggers.tekton.dev`); namespaces
   `tsgit`, `tekton-pipelines`; PVCs `tsgit-repos`, `tsgit-state`.
-- kevindurb/infra (separate repo): `tag:tekton`, `tag:tekton-hooks`, `tag:tsgit`
-  in `tagOwners`; grants `tag:tekton → tag:tsgit cap/repo`,
-  `cap/hooks` on `tag:tsgit`; any `autoApprovers` entries.
+- tailnet policy (Tailscale admin console; the `kevindurb/infra` repo is
+  retired): `tag:tekton`, `tag:tekton-hooks`, `tag:tsgit` in `tagOwners`;
+  grants `tag:tekton → tag:tsgit cap/repo`, `cap/hooks` on `tag:tsgit`, and the
+  runner's `tag:ci → tag:tsgit cap/repo`; any auto-approver entries for `tsgit`.
 
 ## Goals / Non-Goals
 
 **Goals:** zero dangling resources, zero references, spec no longer describes a
 dead system; the in-flight `add-tsgit-ci` change is closed out honestly.
 
-**Non-Goals:** migrating any additional data; changing forgejo; touching
-`kevindurb/infra` beyond the listed grant removals (that's a separate PR in
-that repo, tracked here as a checklist item).
+**Non-Goals:** migrating any additional data; changing forgejo; touching any
+tailnet policy beyond the listed grant removals (that is a hand edit in the
+Tailscale admin console, tracked here as a checklist item).
 
 ## Decisions
 
@@ -36,7 +37,8 @@ recreating); (3) `kubectl delete` namespaces/PVCs/CRDs — PVCs **after**
 `tsgit-repos` has served as migration source only while still needed (it will be
 unmounted; the bare repos' canonical home after migration is forgejo, so
 deleting is correct) — plus the `prune: false` tailscale CRs (decision 6);
-(4) kevindurb/infra policy PR, only once the `tag:tekton` devices are gone;
+(4) the tailnet policy edit in the Tailscale admin console, only once the
+`tag:tekton` devices are gone;
 (5) spec removal + archive `add-tsgit-ci --skip-specs`; (6) doc sweep.
 Rationale: Argo `prune: false` means git deletion alone leaves orphans — the
 manual deletes are explicit, reviewable tasks, not an accident waiting to be
@@ -68,7 +70,7 @@ GHCR.
 ### 6. `prune: false` makes the tailscale CRs an explicit deletion, not a sync
 The `tailscale` Application is `prune: false`, so removing the `tsgit-egress`
 ProxyGroup and the `tsgit` ExternalName Service from git leaves both running.
-They are deleted by hand in section 3, before the policy PR: the ProxyGroup
+They are deleted by hand in section 3, before the policy edit: the ProxyGroup
 holds two tailnet devices tagged `tag:tekton`, and removing that tag from
 `tagOwners` while the devices exist turns a clean teardown into a failing
 reconcile loop. The operator's derived Services (`ts-tsgit-…`, `ts-tekton-hooks-…`)
@@ -99,7 +101,7 @@ open task (7.3, the handoff report) is moot; the archive commit message says so.
   (tekton egress, tsgit webhook, funnel), all deleted in this change. Caveat:
   `cap/repo`/`tag:tsgit:443` also had the runner VM (`tag:ci`) as a consumer,
   granted for the one-time migration; it has been dead since the runner began
-  cloning from forgejo, so the count is two, both dead — the PR confirms no
+  cloning from forgejo, so the count is two, both dead — the edit confirms no
   third.
 - [Docs drift] → `docs/tsgit-ci.md` deleted; `docs/forgejo.md` (from the
   add-forgejo-runner work) becomes the only reference.
@@ -108,7 +110,7 @@ open task (7.3, the handoff report) is moot; the archive commit message says so.
 
 Order: mirror green (proves the successor works) → spec delta merge → verify
 (grep) → decommission cluster objects incl. the `prune: false` tailscale CRs →
-infra PR → archive `add-tsgit-ci --skip-specs` → final sweep. Rollback: none
+policy edit in the admin console → archive `add-tsgit-ci --skip-specs` → final sweep. Rollback: none
 needed at this stage — everything deleted here is already unused; restoration
 would mean reverting this change's git commits and re-applying (kept possible by
 git history).

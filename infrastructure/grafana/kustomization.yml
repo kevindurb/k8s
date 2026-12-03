@@ -2,8 +2,8 @@
 # NOTE: this app deliberately does NOT use components/app-pod-hardening /
 # components/app-tmp-dirs. The Grafana image runs as uid/gid 472, not 1000,
 # and expects /var/lib/grafana (its database and plugins) to be writable.
-# The hardened context is written inline in deployment.yml instead, following
-# the apps/tsgit pattern. tmp emptyDirs are mounted there too.
+# The hardened context is written inline in deployment.yml instead.
+# tmp emptyDirs are mounted there too.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

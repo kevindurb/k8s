@@ -31,9 +31,10 @@ two parallel CI stories from confusing the next person.
 - Delete `docs/tsgit-ci.md`; update any references (README/docs) to forgejo.
 - Archive the in-flight `add-tsgit-ci` change (already complete except its
   final report) as superseded by this migration.
-- In `kevindurb/infra` (separate repo, its own PR): remove `tag:tekton`,
-  `tag:tekton-hooks`, `tag:tsgit` (if no other consumer remains), the
-  `cap/repo`, `cap/hooks`, `cap/funnel` grants, and the `tagOwners` entries.
+- In the Tailscale admin console (the `kevindurb/infra` repo is retired): remove
+  `tag:tekton`, `tag:tekton-hooks`, `tag:tsgit` (if no other consumer remains),
+  the `cap/repo`, `cap/hooks`, `cap/funnel` and runner `tag:ci → tag:tsgit`
+  grants, and the `tagOwners` entries.
 - Drop the `192.168.42.222/32 # forgejo ssh` reservation in
   `infrastructure/metallb/address-pool.yml` — the tailnet-only design makes it
   dead.
@@ -48,6 +49,8 @@ migrated repos, and mirrors verified. **Do not start this change until then.**
 
 ### Modified Capabilities
 - `tsgit`: remove all 12 requirements — the forge it describes no longer exists.
+- `forgejo-runner`: drop the runner's tsgit grant from the "same tailnet grants
+  as GitHub Actions CI" requirement; Aperture and Argo CD grants stay.
 
 ## Impact
 
@@ -55,7 +58,7 @@ migrated repos, and mirrors verified. **Do not start this change until then.**
   controllers, triggers, dashboard, eventlistener; the tsgit pod; the egress
   path for CI clones.
 - Cluster keeps: forgejo (from `add-forgejo-runner`) as the only git forge/CI.
-- External (separate repo `kevindurb/infra`): tailnet policy cleanup PR.
+- External (Tailscale admin console): tailnet policy cleanup, hand-applied.
 - Data loss: the `tsgit-repos` PVC (bare repos, already migrated) and
   `tsgit-state` PVC, and any un-migrated repositories there (only `ci`, the
   superseded sketch — deliberately not migrated).

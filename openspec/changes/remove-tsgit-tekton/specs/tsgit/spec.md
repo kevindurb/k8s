@@ -54,7 +54,7 @@ from the cluster; namespace `tsgit` deleted after verification.
 ExternalName Service and CoreDNS rewrite are removed with it.
 **Migration**: In-cluster CI access to the forge uses plain ClusterIP DNS
 (`forgejo.<namespace>.svc.cluster.local`); the `tag:tekton` grant is removed
-from the tailnet policy in `kevindurb/infra`.
+from the tailnet policy in the Tailscale admin console.
 
 ### Requirement: Funnel-capable image
 
