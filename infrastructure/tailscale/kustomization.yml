@@ -5,7 +5,6 @@ kind: Kustomization
 namespace: tailscale
 
 resources:
-  - ./operator-oauth-sealed-secret.yml
   - ./resources.yml
 
 labels:
