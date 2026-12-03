@@ -42,16 +42,16 @@
 
 ## 6. Rotate application and external-service credentials
 
-- [ ] 6.1 Rotate DoneTick `DT_JWT_SECRET` and, after their impact reviews, RomM `ROMM_AUTH_SECRET_KEY` and SearXNG `SEARXNG_SECRET`; verify expected session effects and successful new logins before retiring old signing material.
-- [ ] 6.2 Rotate Pocket ID OIDC client secrets for Linkding, Miniflux, Mealie, DoneTick, RomM, Grafana, Forgejo, and Semaphore; verify client IDs and structured configuration remain intact, each relying application authenticates with the new secret, and old secrets are revoked only afterward.
-- [ ] 6.3 Rotate Pocket ID `STATIC_API_KEY`; verify Pocket ID accepts the new key and every out-of-band client-management script works before revoking the old key.
+- [x] 6.1 Rotate DoneTick `DT_JWT_SECRET` and, after their impact reviews, RomM `ROMM_AUTH_SECRET_KEY` and SearXNG `SEARXNG_SECRET`; verify expected session effects and successful new logins before retiring old signing material.
+- [x] 6.2 Rotate Pocket ID OIDC client secrets for Linkding, Miniflux, Mealie, DoneTick, RomM, Grafana, Forgejo, and Semaphore; verify client IDs and structured configuration remain intact, each relying application authenticates with the new secret, and old secrets are revoked only afterward.
+- [x] 6.3 Rotate Pocket ID `STATIC_API_KEY`; verify Pocket ID accepts the new key and every out-of-band client-management script works before revoking the old key.
 - [ ] 6.4 Rotate RomM ScreenScraper and SMTP relay credentials with their providers; preserve usernames/endpoints unless intentionally changed, verify ScreenScraper lookups and mail through Pocket ID, Mealie, and Alertmanager, then revoke old credentials.
 - [ ] 6.5 Rotate the Alertmanager watchdog URL, healthchecks `PING_KEY`, and NUT `upsd.users` credentials; verify new alerts and all seven node pings arrive, Home Assistant reconnects with its manually updated NUT credentials, and monitoring is not disabled during the transition.
 
 ## 7. Rotate stateful and infrastructure credentials
 
-- [ ] 7.1 Rotate Immich and Miniflux PostgreSQL application passwords through the live database roles; update BSM, restart database/application consumers as required, verify reads and writes, and do not rely on initialization-only environment variables.
-- [ ] 7.2 Rotate RomM MariaDB `PASSWD` and `ROOT_PASSWORD` as separate actual database accounts; verify RomM database access and administrative access with the new credentials before retiring the old ones.
+- [x] 7.1 Rotate Immich and Miniflux PostgreSQL application passwords through the live database roles; update BSM, restart database/application consumers as required, verify reads and writes, and do not rely on initialization-only environment variables.
+- [x] 7.2 Rotate RomM MariaDB `PASSWD` and `ROOT_PASSWORD` as separate actual database accounts; verify RomM database access and administrative access with the new credentials before retiring the old ones.
 - [ ] 7.3 Rotate Grafana, Forgejo break-glass, and Semaphore administrative passwords through their application account-management paths; synchronize BSM with the actual account state and verify logins without assuming bootstrap environment variables change existing users.
 - [ ] 7.4 Replace the qBittorrent Tailscale auth key with the required tag and registration properties (the tsgit key is moot — tsgit was removed 2026-12-02); verify existing nodes remain healthy and a deliberate future registration test succeeds before revoking the old key.
 - [ ] 7.5 Rotate the CI-runner Tailscale key and Forgejo runner registration material together in `tailscale-authkey` and `userData`; recreate the VM deliberately, verify its new tailnet node and runner registration, remove stale registrations, and revoke old credentials.

@@ -170,6 +170,15 @@ These values are explicitly retained rather than rotated:
 
 Both values were copied byte-for-byte during migration and have not been changed since. Their old RSA-encrypted ciphertext remains recoverable from Git history, so migration did not erase historical exposure. That residual risk is accepted until the upstream applications provide a tested key-rotation or re-encryption migration; do not attempt an ad hoc replacement. Revisit on upstream releases and record any supported procedure here before use. Back up the affected application data before any future attempt.
 
+### Rotation log
+
+| Date | Batch | Result |
+|---|---|---|
+| 2026-12-03 | DoneTick JWT, RomM auth, SearXNG secret | New BSM values reached Kubernetes; workloads restarted; all three HTTP endpoints returned 200. Session invalidation is expected. |
+| 2026-12-03 | Pocket ID OIDC clients for Linkding, Mealie, Miniflux, DoneTick, RomM, Grafana, Forgejo, Semaphore | Client IDs and Semaphore JSON structure preserved. Every new secret authenticated at Pocket ID's token endpoint; all eight applications restarted and are Healthy. Interactive passkey logins remain a user-level check. |
+| 2026-12-03 | Pocket ID `STATIC_API_KEY` | New key returned HTTP 200 for client management; the old key returned HTTP 401 after restart. No active in-repo management script still used the old key. |
+| 2026-12-03 | Immich PostgreSQL, Miniflux PostgreSQL, RomM MariaDB application/root | Live roles/accounts changed, new credentials authenticated at the database, app consumers restarted, and all application HTTP checks returned 200. |
+
 ### Deployed synchronization components
 
 - Argo CD Application: `bws-operator`, pinned to chart `sm-operator` **2.0.3** from `https://charts.bitwarden.com/`.
