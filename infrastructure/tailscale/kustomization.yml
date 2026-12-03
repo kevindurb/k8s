@@ -6,6 +6,7 @@ namespace: tailscale
 
 resources:
   - ./resources.yml
+  - ./operator-oauth-bitwarden-secret.yml
 
 labels:
   - includeSelectors: false
