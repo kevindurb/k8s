@@ -9,6 +9,8 @@ resources:
   - ./deployment.yml
   - ./library.yml
   - ./mariadb.yml
+  - ./secret-bitwarden-secret.yml
+  - ./mariadb-bitwarden-secret.yml
 
 components:
   - ../../components/storage-home-drone-01

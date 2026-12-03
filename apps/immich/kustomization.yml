@@ -11,6 +11,7 @@ resources:
   - ./postgres.yml
   - ./valkey.yml
   - ./nas.yml
+  - ./secret-bitwarden-secret.yml
 
 # Deliberately no app-pod-hardening/app-tmp-dirs components: they only match
 # app.kubernetes.io/component=app, and Immich's containers are labelled
