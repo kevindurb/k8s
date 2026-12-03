@@ -101,6 +101,8 @@ Rotation changes the BSM value, not Git. For every credential:
 
 The BSM entry naming convention is `<namespace>/<target-secret>/<secret-key>`. The tables below identify the issuer and verification for each value. "Restart" means restart the consuming Deployment unless a narrower reload is explicitly documented.
 
+On 2026-12-03, an isolated scratch update verified the full path: a BSM value change reached its native Secret after 278 seconds without a Git change, the Secret retained only the explicitly mapped key, and a restarted workload consumed the new value. The scratch BSM entry and Kubernetes resources were removed afterward.
+
 ### OIDC clients
 
 Client IDs are configuration even when stored in a Secret. Preserve them unless deliberately replacing the client. Replace only the client secret in Pocket ID and BSM, then restart the relying application.

@@ -38,7 +38,7 @@
 - [x] 5.1 Build a per-value rotation runbook in `docs/secrets.md` that deduplicates shared credentials and records the upstream issuer, BSM entry, Kubernetes consumers, restart/reload behavior, out-of-repo consumers, verification, and old-credential revocation step.
 - [x] 5.2 Record explicit non-rotation exceptions for Pocket ID `ENCRYPTION_KEY` and Semaphore `SEMAPHORE_ACCESS_KEY_ENCRYPTION`; verify both remain unchanged and document their residual historical-ciphertext risk and any future application-supported migration path.
 - [x] 5.3 Determine the semantics of `F1TV_SECRET_KEY` from upstream guidance or a safe test; either add a verified rotation runbook or record why it is preserved, and do the same impact assessment for RomM `ROMM_AUTH_SECRET_KEY` and SearXNG `SEARXNG_SECRET` before rotating them.
-- [ ] 5.4 Exercise one non-critical BSM value update end to end; verify it reaches Kubernetes without a Git change, only the mapped key changes, and the workload restart or reload procedure consumes the new value before proceeding to production rotations.
+- [x] 5.4 Exercise one non-critical BSM value update end to end; verify it reaches Kubernetes without a Git change, only the mapped key changes, and the workload restart or reload procedure consumes the new value before proceeding to production rotations.
 
 ## 6. Rotate application and external-service credentials
 
