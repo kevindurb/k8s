@@ -5,7 +5,6 @@ namespace: qbittorrent
 namePrefix: qbittorrent-
 resources:
   - ./deployment.yml
-  - ./qbittorrent-sealed-secret.yml
   - ./network-policy.yml
 components:
   - ../../components/storage-home-drone-03
