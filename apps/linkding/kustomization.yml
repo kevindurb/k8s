@@ -5,6 +5,7 @@ namespace: linkding
 namePrefix: linkding-
 resources:
   - ./deployment.yml
+  - ./oidc-bitwarden-secret.yml
 
 components:
   - ../../components/storage-home-drone-03

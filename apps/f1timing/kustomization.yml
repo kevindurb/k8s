@@ -5,6 +5,7 @@ namespace: f1timing
 namePrefix: f1timing-
 resources:
   - ./deployment.yml
+  - ./secrets-bitwarden-secret.yml
 components:
   - ../../components/storage-home-drone-03
   - ../../components/app-pod-hardening

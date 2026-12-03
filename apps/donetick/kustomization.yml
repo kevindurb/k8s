@@ -6,6 +6,7 @@ namePrefix: donetick-
 resources:
   - ./deployment.yml
   - ./config.yml
+  - ./secrets-bitwarden-secret.yml
 components:
   - ../../components/storage-home-drone-03
   - ../../components/app-pod-hardening

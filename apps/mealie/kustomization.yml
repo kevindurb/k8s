@@ -5,6 +5,7 @@ namespace: mealie
 namePrefix: mealie-
 resources:
   - ./deployment.yml
+  - ./oidc-bitwarden-secret.yml
 components:
   - ../../components/storage-home-drone-02
   - ../../components/app-pod-hardening
