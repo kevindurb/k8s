@@ -8,6 +8,7 @@ namespace: ci-runner
 # stable for the docs/rotation runbook.
 resources:
   - vm.yaml
+  - ./cloudinit-bitwarden-secret.yml
 
 labels:
   - includeSelectors: true
