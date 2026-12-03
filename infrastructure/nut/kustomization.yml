@@ -7,7 +7,6 @@ namePrefix: nut-
 
 resources:
   - ./deployment.yml
-  - ./upsd-users-sealed-secret.yml
 
 configMapGenerator:
   - name: app-config

@@ -7,7 +7,6 @@ namePrefix: alertmanager-
 
 resources:
   - ./alertmanager.yml
-  - ./alertmanager-sealed-secret.yml
 
 components:
   - ../../components/storage-home-drone-03

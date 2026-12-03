@@ -12,7 +12,6 @@ namePrefix: grafana-
 
 resources:
   - ./deployment.yml
-  - ./secrets-sealed-secret.yml
 
 components:
   - ../../components/storage-home-drone-03
