@@ -178,6 +178,7 @@ Both values were copied byte-for-byte during migration and have not been changed
 | 2026-12-03 | Pocket ID OIDC clients for Linkding, Mealie, Miniflux, DoneTick, RomM, Grafana, Forgejo, Semaphore | Client IDs and Semaphore JSON structure preserved. Every new secret authenticated at Pocket ID's token endpoint; all eight applications restarted and are Healthy. Interactive passkey logins remain a user-level check. |
 | 2026-12-03 | Pocket ID `STATIC_API_KEY` | New key returned HTTP 200 for client management; the old key returned HTTP 401 after restart. No active in-repo management script still used the old key. |
 | 2026-12-03 | Immich PostgreSQL, Miniflux PostgreSQL, RomM MariaDB application/root | Live roles/accounts changed, new credentials authenticated at the database, app consumers restarted, and all application HTTP checks returned 200. |
+| 2026-12-03 | Grafana, Forgejo break-glass, Semaphore admin | Changed through native account APIs and verified with real logins. Semaphore used the running bootstrap password only as the required current-password proof; temporary management tokens were deleted. |
 
 ### Deployed synchronization components
 
