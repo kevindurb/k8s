@@ -8,7 +8,7 @@ forgejo runner, GitHub mirror healthy — see 1.4). Do not start until then.
 - [x] 1.1 Confirm `add-forgejo-runner` is complete: `dotfiles` CI green on the forgejo runner, push-mirror to GitHub verified. The image-building repos (`bootc`, `containers`, `box`, `ts-forge`) were deliberately **not** migrated (amd64-only runner vs multi-arch builds, owner decision 2026-11-27) and stay on GitHub Actions — they are not a blocker; see `docs/forgejo.md`
 - [x] 1.2 Prove forgejo `dotfiles` contains tsgit's history. The tips will **not** match — forgejo has moved ahead — so assert ancestry, not equality: in the forgejo pod, `git -C /data/git/gitea-repositories/kevindurb/dotfiles.git merge-base --is-ancestor <tsgit-tip> <forgejo-main>` must exit 0 (checked 2026-12-02: tsgit `be37d6c` is an ancestor of forgejo `b9f83b4`); abort if not
 - [x] 1.3 Inventory soon-to-be-deleted objects: `kubectl get ns | grep -E 'tekton|tsgit'`, `kubectl get applications -n argocd | grep -E 'tekton|tsgit'`, `kubectl get pipelineruns -n tekton-pipelines` (informational), `kubectl get pvc -n tsgit`
-- [ ] 1.4 Make the mirror actually green first: the hourly `mirror` workflow has been red since 2026-11-27 (134 consecutive failures) because GitHub carries a branch forgejo does not — `ci/verify-tailnet-runner` — and the verify step demands exact ref equality while the action never deletes refs. Delete the GitHub-only branch (`gh api -X DELETE repos/kevindurb/dotfiles/git/refs/heads/ci/verify-tailnet-runner`) and confirm the next scheduled run succeeds. 1.1's "mirror verified" is not true until then
+- [x] 1.4 Make the mirror actually green first: the hourly `mirror` workflow has been red since 2026-11-27 (134 consecutive failures) because GitHub carries a branch forgejo does not — `ci/verify-tailnet-runner` — and the verify step demands exact ref equality while the action never deletes refs. Delete the GitHub-only branch (`gh api -X DELETE repos/kevindurb/dotfiles/git/refs/heads/ci/verify-tailnet-runner`) and confirm the next scheduled run succeeds. 1.1's "mirror verified" is not true until then
 
 ## 2. GitOps removal (this repo)
 
@@ -40,8 +40,8 @@ admin console (ACL editor) and applies on save, so there is no PR or
 3.6: the ProxyGroup's `tag:tekton` devices must be gone from the tailnet before
 the tag leaves `tagOwners`, or the tag is removed under a live device.
 
-- [ ] 4.1 In the ACL editor, remove: `tag:tekton`, `tag:tekton-hooks` and `tag:tsgit` from `tagOwners`; the `tag:tekton → tag:tsgit` tcp:443 grant carrying app `cap/repo` (read); the `tag:tsgit → tag:tekton-hooks` tcp:443 grant carrying `cap/hooks`; the funnel grant on `tag:tsgit`; the runner's migration grant `tag:ci → tag:tsgit` tcp:443 `cap/repo`; and any auto-approver entry for a `tsgit` service. `cap/repo` had two consumers (Tekton egress and the ci runner), both now gone — confirm no third remains before saving
-- [ ] 4.2 Confirm the edit took effect: `git ls-remote https://tsgit.beaver-cloud.ts.net/kevindurb/dotfiles.git` fails from the tailnet and from a throwaway pod; `https://forgejo.beaver-cloud.ts.net` still clones from a pod; the runner still reaches forgejo (check the next scheduled mirror run)
+- [x] 4.1 In the ACL editor, remove: `tag:tekton`, `tag:tekton-hooks` and `tag:tsgit` from `tagOwners`; the `tag:tekton → tag:tsgit` tcp:443 grant carrying app `cap/repo` (read); the `tag:tsgit → tag:tekton-hooks` tcp:443 grant carrying `cap/hooks`; the funnel grant on `tag:tsgit`; the runner's migration grant `tag:ci → tag:tsgit` tcp:443 `cap/repo`; and any auto-approver entry for a `tsgit` service. `cap/repo` had two consumers (Tekton egress and the ci runner), both now gone — confirm no third remains before saving
+- [x] 4.2 Confirm the edit took effect: `git ls-remote https://tsgit.beaver-cloud.ts.net/kevindurb/dotfiles.git` fails from the tailnet and from a throwaway pod; `https://forgejo.beaver-cloud.ts.net` still clones from a pod; the runner still reaches forgejo (check the next scheduled mirror run)
 
 ## 5. Docs and specs
 
@@ -58,7 +58,7 @@ the tag leaves `tagOwners`, or the tag is removed under a live device.
 
 - [ ] 6.1 `grep -riE 'tsgit|tekton' --exclude-dir=.git .` returns only: archived change dirs under `openspec/changes/archive/`, this change's files, and intentional historical mentions (design docs). `openspec/specs/` must be clean of both `tsgit` and `tsgit-ci`
 - [ ] 6.2 `just check-kustomize` green; `kustomize build` every touched tree; pre-commit passes
-- [ ] 6.3 Confirm forgejo + runner still healthy after the tailnet policy change (5.4 smoke test repeated post-policy-merge)
+- [x] 6.3 Confirm forgejo + runner still healthy after the tailnet policy change (5.4 smoke test repeated post-policy-merge)
 
 ## Workflow follow-up
 
