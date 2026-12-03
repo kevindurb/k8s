@@ -6,7 +6,7 @@ The cluster currently commits 24 SealedSecrets containing 41 values whose long-l
 
 ## What Changes
 
-- Deploy Bitwarden's `sm-operator` as a platform component and bootstrap deliberately scoped BSM projects, machine accounts, and per-namespace authentication-token Secrets out of band.
+- Deploy Bitwarden's `sm-operator` as a platform component and bootstrap one deliberately scoped BSM project, one read-only machine account, and per-namespace copies of its authentication-token Secret out of band.
 - Recreate the current 41 values in BSM unchanged, preserving byte-for-byte values and the existing 24 native Kubernetes Secret names and key sets so application workload references do not change.
 - Replace every current `SealedSecret` with an explicitly mapped `BitwardenSecret`; Argo CD and CI will render references only, never plaintext application secret values.
 - Migrate one application at a time through a verified single-owner handoff that prevents SealedSecrets garbage collection or competing controllers from deleting or overwriting the target Secret.

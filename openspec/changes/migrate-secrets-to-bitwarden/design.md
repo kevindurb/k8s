@@ -52,13 +52,13 @@ Use `organizationId`, the namespace-specific `projectId`, `onlyMappedSecrets: tr
 
 The historical component remains unnecessary because workload references do not change. It also lacks coverage for CronJobs, KubeVirt cloud-init, Helm `existingSecret`, Tailscale's implicit Secret, and NUT's projected Secret source, making a partial restore more dangerous than explicit final names.
 
-### 3. Scope BSM projects and machine accounts by consuming namespace
+### 3. Use one BSM project and one machine account
 
-The default layout is one BSM project per consuming namespace and one machine account authorized only for that project. Each namespace receives only its own `bw-auth-token` Secret with key `token`. This prevents a token copied into one application namespace from becoming a cluster-wide credential.
+Use one BSM project (`k8s`) for all entries and one read-only machine account (`k8s-cluster`) authorized only for that project, as explicitly selected for the Free Secrets Manager plan. Every consuming namespace receives a copy of the same `bw-auth-token` Secret with key `token`.
 
-Before creating entries, confirm BSM project and machine-account quotas. If the available plan cannot support the per-namespace layout, group projects and machine accounts by the `apps`, `platform`, `infrastructure`, and `backups` domains; do not fall back to one global project/token. Make that grouping decision before uploading values so entries do not need to be moved later.
+The Free plan allows 3 projects and 3 machine accounts, so this layout fits without additional purchases. The single project and account deliberately centralize access: any token copy can read every migrated value, and there is no secret-read isolation or independent token revocation between namespaces or domains. Token rotation must update every namespace copy before the old token is revoked.
 
-Bootstrap token Secrets interactively from the password manager or an ephemeral process without putting tokens in Git, shell history, process arguments, logs, or manifests. Recovery can revoke and reissue a token without changing any `BitwardenSecret` UUID mappings.
+Bootstrap token Secrets interactively from the password manager or an ephemeral process without putting tokens in Git, shell history, process arguments, logs, or manifests. Recovery can reissue the token without changing any `BitwardenSecret` UUID mappings.
 
 ### 4. Use a two-sync ownership handoff for each Secret
 
@@ -119,7 +119,7 @@ If VolSync is implemented first despite this dependency, migrate its new SealedS
 ## Risks / Trade-offs
 
 - **BSM becomes an external availability dependency** → Existing Secrets persist during outages; alert on stale sync and document token reissue plus cluster-rebuild order.
-- **A namespace token is a high-value bootstrap Secret** → Scope each machine account to one project where quotas permit, bootstrap out of band, and rotate all copies of a grouped token before revoking it.
+- **Each namespace token copy can read every migrated value** → Keep the single machine account read-only and restricted to the one BSM project, bootstrap out of band, and rotate every namespace copy before revoking the old token.
 - **SealedSecrets garbage collection deletes a live Secret** → Use the two-sync detach procedure and verify the native Secret before introducing BSM reconciliation.
 - **Argo CD recreates an old resource or leaves it orphaned** → Remove the old manifest and sync before manual deletion; remove Argo CD Applications explicitly during final retirement because pruning is disabled.
 - **Structured or multiline values are corrupted** → Transfer bytes directly, verify per-key digests, and check size limits before migration.

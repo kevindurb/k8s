@@ -67,17 +67,17 @@ without restoring any other volume.
 
 ### Requirement: Credential distribution without per-namespace sealing
 The shared restic repository password and B2 application key SHALL be stored
-once as a SealedSecret in a dedicated `backups` namespace and materialized
-into each consuming namespace by External Secrets Operator from a manifest
-containing no secret material.
+once in the `k8s` Bitwarden Secrets Manager project and materialized into each
+consuming namespace by the existing `sm-operator` from an explicitly mapped
+`BitwardenSecret` containing no secret values or machine tokens.
 
 #### Scenario: Namespace onboarding
 - **WHEN** a new namespace requires backup credentials
-- **THEN** an ExternalSecret referencing the source secret yields a working `restic-config` without hand-sealing anything into that namespace
+- **THEN** its bootstrapped authentication-token Secret and a `BitwardenSecret` referencing the three shared BSM entries yield a working `restic-config` without hand-sealing or committing credentials into that namespace
 
 #### Scenario: No plaintext in git
 - **WHEN** the repository is inspected
-- **THEN** no plaintext restic password or B2 key appears in any committed file
+- **THEN** no plaintext restic password, B2 key, or BSM machine token appears in any committed file
 
 ### Requirement: Backup failure alerting
 A Prometheus alert SHALL fire when a PVC's backup has failed or its last

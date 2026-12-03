@@ -2,10 +2,10 @@
 
 ## 1. Inventory and external prerequisites
 
-- [ ] 1.1 Reconcile the design inventory against rendered Kustomize output and live native Secrets; verify all 24 target names and 41 keys match without printing values, and record any shared credentials or discrepancies in `docs/secrets.md`.
-- [ ] 1.2 Confirm BSM project/machine-account quotas and value-size limits, including `userData`, `upsd.users`, and `SEMAPHORE_OIDC_PROVIDERS`; record the chosen per-namespace layout or domain-grouped fallback before creating any entries.
-- [ ] 1.3 Create the selected BSM projects and least-privilege machine accounts; verify each account can read only its intended project and that a revocable token can be issued for every participating namespace.
-- [ ] 1.4 Revise `add-volsync-backups` to replace its planned source SealedSecret and ESO fan-out with BSM-backed distribution; verify its proposal, delta spec, design, and tasks agree and `openspec validate add-volsync-backups --strict` passes.
+- [x] 1.1 Reconcile the design inventory against rendered Kustomize output and live native Secrets; verify all 24 target names and 41 keys match without printing values, and record any shared credentials or discrepancies in `docs/secrets.md`.
+- [x] 1.2 Confirm BSM project/machine-account quotas and value-size limits, including `userData`, `upsd.users`, and `SEMAPHORE_OIDC_PROVIDERS`; record the selected single-project, single-machine-account layout before creating any entries.
+- [x] 1.3 Create the selected BSM project and read-only machine account; verify it can read only that project and that its revocable token can be issued and copied to every participating namespace.
+- [x] 1.4 Revise `add-volsync-backups` to replace its planned source SealedSecret and ESO fan-out with BSM-backed distribution; verify its proposal, delta spec, design, and tasks agree and `openspec validate add-volsync-backups --strict` passes.
 
 ## 2. Operator bootstrap and observability
 

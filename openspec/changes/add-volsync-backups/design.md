@@ -11,8 +11,9 @@ See proposal.md for motivation. Current state that shapes this design:
   reading zvol clones). It is superseded by this change and will be rewritten.
 - A Backblaze B2 bucket `borg-k8s-backups` exists, created by hand. The former
   `~/projects/infra` Terraform (S3 + IAM design) is being retired, not reused.
-- Credentials: shared restic repo password + B2 application key. Bitwarden is
-  the human break-glass store; sealed-secrets are the git-committed store.
+- Credentials: shared restic repo password + B2 application key. The `k8s`
+  BSM project is the synchronization source; Bitwarden Password Manager and a
+  printed card hold the offline break-glass copy.
 - ~48 PVCs, ~46.5 GiB actual usage (measured via
   `kubelet_volume_stats_used_bytes`).
 
@@ -22,7 +23,7 @@ See proposal.md for motivation. Current state that shapes this design:
 - Every `zfs-local` PVC backed up off-site every 6h with no per-app opt-in.
 - Per-PVC repositories; a single restore path that works without the rest of
   the cluster being healthy (as long as one node + B2 credentials survive).
-- Backup/restore driven from git; secrets in git only as SealedSecrets.
+- Backup/restore driven from git; secrets represented only by BSM UUID mappings.
 - Observable: a missed backup must page, not sit silently green in YAML.
 
 **Non-Goals:**
@@ -65,27 +66,29 @@ bad prune affects all data).
 Trade-off accepted: no cross-PVC dedup. Fine — the data sets are uncorrelated
 (databases, media-adjacent configs), and ~46 GiB total makes dedup worthless.
 
-### 3. One shared restic password, fanned out by ESO
+### 3. One shared restic password, fanned out by BSM
 
 A single restic password for all repos keeps the human credential count at 1
 (plus the B2 key). Confidentiality loss in any single namespace compromises
 all repos — accepted for a single-operator homelab; the alternative (48
 passwords) buys isolation at high rotation/operational cost.
 
-Distribution: `SealedSecret` `volsync-restic-creds` in the new `backups`
-namespace holds `RESTIC_PASSWORD`, `B2_ACCOUNT_ID`, `B2_ACCOUNT_KEY`. ESO
-(`ClusterSecretStore`, `kubernetes` provider) reads **only** that secret via a
-dedicated ServiceAccount + Role in `backups`. Each app namespace gets an
-`ExternalSecret` producing `restic-config` (`RESTIC_REPOSITORY` is static,
-non-secret config inline in the ExternalSecret; the three secrets are pulled
-from the source). Bitwarden holds the offline copy of the password (+ printed
-copy) for the cluster-and-git-gone scenario.
+Distribution: the `k8s` BSM project holds one entry each for
+`RESTIC_PASSWORD`, `B2_ACCOUNT_ID`, and `B2_ACCOUNT_KEY`. The `sm-operator`
+deployed by `migrate-secrets-to-bitwarden` uses explicit UUID mappings in a
+per-PVC `BitwardenSecret` to produce `restic-config` in each consuming
+namespace. `RESTIC_REPOSITORY` is static, non-secret config inline in the
+`BitwardenSecret`; `onlyMappedSecrets: true` prevents unrelated project values
+from being copied. Each namespace's manually bootstrapped `bw-auth-token`
+contains the shared read-only machine token. Bitwarden Password Manager also
+holds the offline copy of the password (+ printed copy) for the
+cluster-and-git-gone scenario.
 
-Alternative considered: pure sealed-secrets with per-namespace copies — no new
-operator, but ~48 near-identical sealed secrets to maintain and rotate; every
-rotation touches 48 files. ESO collapses rotation to one reseal. ESO's own
-Bitwarden provider was rejected deliberately: it wires vault access into the
-cluster for zero recovery benefit here.
+Alternative considered: ESO with a Kubernetes provider reading a source
+SealedSecret — rejected because this migration already deploys `sm-operator`,
+so ESO would add a second secret controller and retain the SealedSecrets
+dependency solely for fan-out. Rotation now requires one BSM value update,
+not resealing or editing per-namespace manifests.
 
 ### 4. Every PVC is enrolled; no exclusion list
 
@@ -125,17 +128,22 @@ Acceptance includes one real restore drill before the change is called done.
 
 - **Crash-consistent only** → Accepted; WAL replay covers Postgres-class apps.
   Documented in the restore runbook.
-- **ESO becomes a dependency of PIT recovery** — if ESO is broken, backup
-  secrets don't fan out to *new* namespaces (existing `restic-config` Secrets
-  persist). Mitigation: ESO is small, stable; and the DR path (Bitwarden +
-  restic CLI by hand) does not depend on ESO.
+- **BSM and `sm-operator` become dependencies of credential refresh** — if
+  either is unavailable, backup credentials don't reach *new* namespaces or
+  receive rotations (existing `restic-config` Secrets persist). Mitigation:
+  monitor synchronization, and keep the DR path (offline password + B2 key +
+  restic CLI by hand) independent of the operator.
+- **Shared token and per-namespace credentials** — every token copy can read
+  all values in the single BSM project, and every `restic-config` can access
+  all restic repositories. This is the accepted single-operator trade-off;
+  rotate every token copy before revoking an old token and keep the machine
+  account read-only.
 - **B2 app key scope** — key must allow read/write/delete on the bucket (prune
   needs delete). A leaked key can destroy backups. Mitigation: key scoped to
-  the single bucket; sealed-secret is the only in-cluster holder; B2-side
-  lifecycle/object-lock left off deliberately (object lock would break
-  `prune`). Bucket was created by hand — verify scoping and lifecycle (abort
-  incomplete multipart uploads) as part of the change, since the Terraform
-  that would have enforced this is being retired.
+  the single bucket; B2-side lifecycle/object-lock left off deliberately
+  (object lock would break `prune`). Bucket was created by hand — verify
+  scoping and lifecycle (abort incomplete multipart uploads) as part of the
+  change, since the Terraform that would have enforced this is being retired.
 - **Snapshot churn from 6h cadence** — each run clones a snapshot; zvol clones
   are cheap and are destroyed by the mover on completion. Watch
   `zfs list` growth during rollout; cleanup janitor for orphaned clones if
@@ -149,8 +157,9 @@ Acceptance includes one real restore drill before the change is called done.
 
 ## Rollout
 
-1. Platform components: ESO, VolSync (Helm via app-of-apps, `platform/`),
-   `backups` namespace, source SealedSecret (restic password + B2 key).
+1. Prerequisites: `sm-operator` healthy from `migrate-secrets-to-bitwarden`;
+   three credential entries in the `k8s` BSM project; VolSync (Helm via
+   app-of-apps, `platform/`); token Secrets bootstrapped in canary namespaces.
 2. Canary: pick 2–3 low-risk PVCs (e.g. `gatus`, `linkding`), back up,
    **restore-drill** one of them end to end.
 3. Roll out `ReplicationSource` for all `zfs-local` PVCs (generated manifests

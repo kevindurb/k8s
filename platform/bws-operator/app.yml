@@ -1,0 +1,37 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bws-operator
+  namespace: argocd
+spec:
+  project: apps
+  sources:
+    - repoURL: https://charts.bitwarden.com/
+      targetRevision: 2.0.3
+      chart: sm-operator
+      helm:
+        valuesObject:
+          fullnameOverride: sm-operator
+          settings:
+            bwSecretsManagerRefreshInterval: 300
+            cloudRegion: US
+    - repoURL: https://github.com/kevindurb/k8s.git
+      targetRevision: HEAD
+      path: platform/bws-operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sm-operator-system
+  syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/enforce-version: v1.35
+        pod-security.kubernetes.io/warn: restricted
+        pod-security.kubernetes.io/audit: restricted
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

@@ -1,5 +1,23 @@
 # Secrets
 
+## Bitwarden migration inventory
+
+Inventory reconciled on 2026-12-03 against rendered Kustomize output and live native Secrets, without recording values or value digests:
+
+- The current inventory is **23 Secrets containing 40 values across 20 namespaces**. Every rendered target exists live with the expected name and complete key set, and every target is currently owned by a SealedSecret.
+- The original 24-Secret/41-value design inventory also listed `tsgit/tsgit-auth` (`TS_AUTHKEY`). The tsgit namespace, manifest, live SealedSecret, and native Secret were removed by `remove-tsgit-tekton`, so this is a retired entry rather than a migration target.
+- No byte-identical values are shared between different native Secrets.
+- `ci-runner/ci-runner-cloudinit` contains the same Tailscale auth key twice: once as `tailscale-authkey` and once embedded in `userData`. Both copies must be migrated and rotated together; synchronizing the Secret does not rerun cloud-init or reconfigure an existing VM.
+- `tailscale/operator-oauth` `client_id` and `client_secret` remain separate credentials and require separate BSM mappings.
+
+### BSM layout and limits
+
+The organization uses the **Free Secrets Manager** plan: unlimited secret storage, at most 3 projects, and at most 3 machine accounts ([plan reference](https://bitwarden.com/help/secrets-manager-plans/)). The selected layout is **one BSM project** containing all entries and **one read-only machine account** authorized only for that project. Every consuming namespace receives a copy of the same token as `bw-auth-token`. Any token copy can therefore read every migrated value; token rotation must update every namespace copy before the old token is revoked.
+
+Non-sensitive identifiers: organization `575f69b2-49f4-456d-bd6f-b14101103188`, project `k8s` (`9f9eadfd-c4e7-4fef-aa04-b515003bf64d`), and machine account `k8s-cluster`. On 2026-12-03, `bws project list` authenticated with the machine token and returned exactly the `k8s` project. The token was bootstrapped in `default/bw-auth-token` and copied to all 20 consuming namespaces; every copy contains only the `token` key and matches the source byte-for-byte.
+
+Bitwarden's current Secrets Manager create/update API limits the encrypted value field to 35,000 characters (`EncryptedStringLength(35000)` in `SecretCreateRequestModel` and `SecretUpdateRequestModel`). The three values called out for size review are valid UTF-8 and far below that encrypted-field budget even after encoding/encryption overhead: `ci-runner/ci-runner-cloudinit:userData` is 1,190 bytes, `nut/nut-upsd-users:upsd.users` is 51 bytes, and `semaphore/semaphore-secret:SEMAPHORE_OIDC_PROVIDERS` is 386 bytes. These measurements contain no secret material.
+
 ## Sealed Secrets
 
 Secrets are managed via [sealed secrets](https://github.com/bitnami-labs/sealed-secrets) (`platform/sealed-secrets`): commit `SealedSecret` CRs encrypted with the cluster's private key, and the `sealed-secrets-controller` (chart in `kube-system`, name `sealed-secrets-controller`) unseals them into native k8s `Secret`s that work unchanged with `env[].valueFrom.secretKeyRef` / `envFrom.secretRef`.

@@ -5,15 +5,15 @@
 - [ ] 1.1 Verify the B2 application key for `borg-k8s-backups` is scoped to that bucket only and carries the capabilities restic needs (listBuckets, readFiles, writeFiles, deleteFiles); confirm bucket is private and not world-readable
 - [ ] 1.2 Add a lifecycle rule on `borg-k8s-backups` to abort incomplete multipart uploads after 7 days (manual, via B2 console/CLI — infra repo is retired); verify with `b2` CLI or console that the rule exists
 - [ ] 1.3 Verify the `zfs-local` StorageClass has a working CSI VolumeSnapshotClass (create + restore a throwaway snapshot in a test namespace) and decide whether VolSync references it explicitly
-- [ ] 1.4 Write down the restic password provenance: generated locally, stored in Bitwarden, printed copy filed; confirm it is NOT in any file that will be committed
-- [ ] 1.5 Seal the source secret (`RESTIC_PASSWORD`, `B2_ACCOUNT_ID`, `B2_ACCOUNT_KEY`) into a new `backups` namespace as `volsync-restic-creds`; commit; verify `kubectl get secret -n backups volsync-restic-creds` exists after sync
+- [ ] 1.4 Write down the restic password provenance: generated locally, stored in Bitwarden Password Manager, printed copy filed; confirm it is NOT in any file that will be committed
+- [ ] 1.5 Create `RESTIC_PASSWORD`, `B2_ACCOUNT_ID`, and `B2_ACCOUNT_KEY` entries in the `k8s` BSM project; record only their UUIDs for manifests and verify the shared read-only machine account can retrieve them
 
-## 2. External Secrets Operator and secret fan-out
+## 2. Bitwarden secret fan-out
 
-- [ ] 2.1 Add ESO to `platform/` as its own Argo CD app (Helm, pinned version, Renovate tracked); verify ESO pods are healthy and `externalsecrets.external-secrets.io` CRDs exist
-- [ ] 2.2 Add a `ClusterSecretStore` (or namespaced store in `backups`) using the `kubernetes` provider with a dedicated ServiceAccount + Role limited to `get` on `volsync-restic-creds` in `backups`
-- [ ] 2.3 Add a template `ExternalSecret` (`restic-config`) pulling the three keys from the source, with static `RESTIC_REPOSITORY=b2:borg-k8s-backups:volsync/<namespace>/<pvc>`; verify one instance in a test namespace syncs (`kubectl get secret restic-config -n <ns>`)
-- [ ] 2.4 Verify rotation path end-to-end once in the test namespace: edit source secret, see `restic-config` refresh (refreshInterval) without commits
+- [ ] 2.1 Verify the `sm-operator` installed by `migrate-secrets-to-bitwarden` is healthy and the `bitwardensecrets.k8s.bitwarden.com` CRD is established; do not install ESO
+- [ ] 2.2 Bootstrap the shared read-only machine token as `bw-auth-token` with key `token` in each canary namespace using the documented out-of-band procedure; verify no token is committed
+- [ ] 2.3 Add a template `BitwardenSecret` (`restic-config`) with explicit mappings for the three BSM entries and static `RESTIC_REPOSITORY=b2:borg-k8s-backups:volsync/<namespace>/<pvc>`; verify one instance in a test namespace syncs (`kubectl get secret restic-config -n <ns>`)
+- [ ] 2.4 Verify rotation path end-to-end once in the test namespace: edit a BSM entry, see `restic-config` refresh at the operator interval without commits
 
 ## 3. VolSync installation
 
@@ -28,7 +28,7 @@
 
 ## 5. Rollout to all PVCs
 
-- [ ] 5.1 Generate `ReplicationSource` + `ExternalSecret` manifests for every namespace with a `zfs-local` PVC (script with yq from `kubectl get pvc -A`; commit the generated manifests, one pair per PVC)
+- [ ] 5.1 Generate `ReplicationSource` + `BitwardenSecret` manifests for every namespace with a `zfs-local` PVC (script with yq from `kubectl get pvc -A`; commit the generated manifests, one pair per PVC) and bootstrap `bw-auth-token` in every consuming namespace
 - [ ] 5.2 Land namespaces in waves (canary namespaces first, then the rest) and confirm after each wave that scheduled backups fire and repositories initialize
 - [ ] 5.3 Verify post-rollout inventory: count of healthy `ReplicationSource`s equals the number of `zfs-local` PVCs (script + manual spot check)
 
@@ -41,8 +41,8 @@
 
 ## 7. Documentation and cleanup
 
-- [ ] 7.1 Rewrite `docs/backups.md`: architecture, credential custody (Bitwarden + sealed secret + re-mintable B2 key), restore runbook (ReplicationDestination and raw restic), rotation procedure, decommissioning a PVC (repo retention decision)
-- [ ] 7.2 Update `docs/storage-placement.md` (pointer to new design; mark old design superseded) and `docs/secrets.md` if it inventories sealed secrets
+- [ ] 7.1 Rewrite `docs/backups.md`: architecture, credential custody (BSM + per-namespace `restic-config` + re-mintable B2 key), restore runbook (ReplicationDestination and raw restic), rotation procedure, decommissioning a PVC (repo retention decision)
+- [ ] 7.2 Update `docs/storage-placement.md` (pointer to new design; mark old design superseded) and `docs/secrets.md` with the VolSync BSM entries and token-consumer namespaces
 - [ ] 7.3 `just check-kustomize` passes; `openspec validate add-volsync-backups --strict` passes
 - [ ] 7.4 Final review: `git diff` of the whole change; confirm no plaintext secrets anywhere; confirm no NFS/`rust`/`immich` paths were touched
 
