@@ -8,7 +8,6 @@ namespace: ci-runner
 # stable for the docs/rotation runbook.
 resources:
   - vm.yaml
-  - sealed-secret.yml
 
 labels:
   - includeSelectors: true
