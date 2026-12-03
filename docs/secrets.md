@@ -16,6 +16,19 @@ The organization uses the **Free Secrets Manager** plan: unlimited secret storag
 
 Non-sensitive identifiers: organization `575f69b2-49f4-456d-bd6f-b14101103188`, project `k8s` (`9f9eadfd-c4e7-4fef-aa04-b515003bf64d`), and machine account `k8s-cluster`. On 2026-12-03, `bws project list` authenticated with the machine token and returned exactly the `k8s` project. The token was bootstrapped in `default/bw-auth-token` and copied to all 20 consuming namespaces; every copy contains only the `token` key and matches the source byte-for-byte.
 
+The first pilot is `searxng/searxng-secret`: BSM entry `searxng/searxng-secret/SEARXNG_SECRET` (`b91c355d-a66e-44e5-8382-b5150046b93b`), mapped explicitly by `apps/searxng/secret.yml`. The migration preserved the native Secret's UID and sole key, and the BSM/Kubernetes values match byte-for-byte. With `prune: false`, Argo CD reported the app `OutOfSync` until the detached live SealedSecret was deleted manually; it then returned to `Synced`.
+
+The target-recovery test deleted the managed native Secret; `sm-operator` recreated it within four seconds with the expected key and its `BitwardenSecret` owner. A live rollback exercise was explicitly waived by the operator on 2026-12-03. If rollback is needed before SealedSecrets are retired:
+
+1. Disable automated sync for the affected Application and the `bws-operator` Application so neither controller is recreated while paused.
+2. Scale the operator down: `kubectl -n sm-operator-system scale deployment sm-operator-controller-manager --replicas=0`.
+3. Remove the target Secret's `BitwardenSecret` ownerReference. Preserve the Secret; do not delete it.
+4. Restore the archived SealedSecret without writing ciphertext to a file, for example `git show <detach-commit>^:apps/searxng/searxng-sealed-secret.yml | kubectl apply -f -`.
+5. Verify the Secret's key set and values, and that its ownerReference is the restored SealedSecret.
+6. To return to BSM, annotate the Secret with `sealedsecrets.bitnami.com/skip-set-owner-references=true`, remove the SealedSecret ownerReference, delete the SealedSecret, scale the operator back to one, and trigger the Application sync. Verify `SuccessfulSync=True` before re-enabling automated sync.
+
+This rollback sequence is documented but unexercised; preserve the current native Secret and take the same digest check before attempting it.
+
 Bitwarden's current Secrets Manager create/update API limits the encrypted value field to 35,000 characters (`EncryptedStringLength(35000)` in `SecretCreateRequestModel` and `SecretUpdateRequestModel`). The three values called out for size review are valid UTF-8 and far below that encrypted-field budget even after encoding/encryption overhead: `ci-runner/ci-runner-cloudinit:userData` is 1,190 bytes, `nut/nut-upsd-users:upsd.users` is 51 bytes, and `semaphore/semaphore-secret:SEMAPHORE_OIDC_PROVIDERS` is 386 bytes. These measurements contain no secret material.
 
 ### Token bootstrap and rotation
@@ -67,6 +80,94 @@ To reissue the token:
 
 For cluster reconstruction, restore or reissue the machine token first, bootstrap `default/bw-auth-token`, install the `bws-operator` Application, copy the token to each namespace, then sync the declarative `BitwardenSecret` resources. Existing native Secrets need no migration during a temporary BSM outage.
 
+A live token-reissue rehearsal was explicitly waived by the operator on 2026-12-03. The procedure is documented but remains unexercised; the first real reissue must retain the old token until every namespace copy and synchronization has been verified.
+
+### Migration completion and soak
+
+The unchanged-value migration completed on 2026-12-03: **23 native Secrets and 40 keys** are managed by explicit `BitwardenSecret` mappings. All 23 reported `SuccessfulSync=True`, every live key set matched the inventory, no live or manifest SealedSecret remained under `apps/`, `platform/`, or `infrastructure/`, and all 69 Argo CD Applications were Healthy. At the completion check, every last-success timestamp was less than one 300-second refresh interval old (oldest 245 seconds).
+
+The original 24-target/41-key inventory included `tsgit/tsgit-auth`; its namespace and Secret were already removed by the `remove-tsgit-tekton` change, so it is a documented exception rather than a missing migration. The unchanged-value soak starts at completion and must remain clean through the rotation preparation work before production credentials are changed.
+
+## Credential rotation
+
+Rotation changes the BSM value, not Git. For every credential:
+
+1. Create the replacement at the upstream issuer and leave the old credential valid.
+2. Update only the existing BSM UUID; never create a new entry or edit a UUID mapping for a normal rotation.
+3. Wait up to 300 seconds for synchronization, or annotate the `BitwardenSecret` resource with a non-secret timestamp to force an immediate reconcile.
+4. Restart or reload every consuming workload. Environment variables read at process start do not change automatically, and files mounted with `subPath` do not live-reload.
+5. Verify the application or external consumer works with the replacement.
+6. Revoke the old credential at the issuer only after all consumers have been verified. Updating the Kubernetes Secret alone does not revoke anything.
+
+The BSM entry naming convention is `<namespace>/<target-secret>/<secret-key>`. The tables below identify the issuer and verification for each value. "Restart" means restart the consuming Deployment unless a narrower reload is explicitly documented.
+
+### OIDC clients
+
+Client IDs are configuration even when stored in a Secret. Preserve them unless deliberately replacing the client. Replace only the client secret in Pocket ID and BSM, then restart the relying application.
+
+| Credential | Issuer | Consumers | Verification / old credential |
+|---|---|---|---|
+| `linkding/linkding-oidc/OIDC_RP_CLIENT_SECRET` | Pocket ID client | Linkding Deployment, `envFrom` | Complete an OIDC login after restart; Pocket ID now holds the new secret. Preserve `OIDC_RP_CLIENT_ID`. |
+| `mealie/mealie-oidc/OIDC_CLIENT_SECRET` | Pocket ID client | Mealie Deployment, secret key ref | Complete an OIDC login; preserve Mealie's client ID and configuration URL. |
+| `miniflux/miniflux-oidc/OAUTH2_CLIENT_SECRET` | Pocket ID client | Miniflux Deployment, `envFrom` | Complete an OAuth login; preserve `OAUTH2_CLIENT_ID` and redirect URL. |
+| `donetick/donetick-secrets/DT_OAUTH2_CLIENT_SECRET` | Pocket ID client | DoneTick Deployment, secret key ref | Complete an OIDC login; preserve the client ID and PKCE configuration. |
+| `romm/romm-secret/OIDC_CLIENT_SECRET` | Pocket ID client | RomM Deployment, secret key ref | Complete an OIDC login; preserve `OIDC_CLIENT_ID`, metadata URL, and redirect URI. |
+| `grafana/grafana-secrets/GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` | Pocket ID client | Grafana Deployment, `envFrom` | Complete a Grafana OAuth login after restart; preserve the client ID. |
+| `forgejo/forgejo-oidc/secret` | Pocket ID client | Forgejo Helm values / `forgejo-oidc` Secret | Complete a Forgejo OIDC login; preserve `forgejo-oidc/key`. |
+| `semaphore/semaphore-secret/SEMAPHORE_OIDC_PROVIDERS` | Pocket ID clients, structured JSON | Semaphore Deployment | Update only the affected provider's secret, preserve valid JSON/client IDs, restart, and complete an OIDC login. Do not regenerate the entire JSON blindly. |
+
+### Application signing, API, and administrative credentials
+
+| Credential | Issuer / generation | Consumers | Verification / old credential |
+|---|---|---|---|
+| `donetick/donetick-secrets/DT_JWT_SECRET` | Locally generated random signing key | DoneTick Deployment | Expect existing sessions to become invalid. Generate a replacement, update BSM, restart, verify login, then discard the old value. |
+| `searxng/searxng-secret/SEARXNG_SECRET` | Locally generated random secret used for cryptography | SearXNG Deployment, `envFrom` | Generate a replacement, update BSM, restart, verify search and settings pages. Saved preference cookies are invalidated. |
+| `romm/romm-secret/ROMM_AUTH_SECRET_KEY` | Locally generated HS256 signing key | RomM Deployment | Rotating invalidates every session and outstanding invite link, and channel configurations sealed with a key derived from it require their URLs/secrets to be re-entered. Update BSM, restart, verify login, and restore channel configuration before discarding the old key. |
+| `f1timing/f1timing-secrets/F1TV_SECRET_KEY` | Locally generated persistent encryption key | F1 Timing Deployment | **Do not rotate.** It encrypts the saved F1 TV sign-in; upstream says to set it once and not change it. A replacement makes the saved password unreadable until the F1 account is signed in again. |
+| `pocket-id/pocket-id-secret/STATIC_API_KEY` | Pocket ID API key | Out-of-band Pocket ID management scripts | Issue a replacement in Pocket ID, update BSM and every script/consumer, verify a read-only API call, then revoke the old key. |
+| `grafana/grafana-secrets/GF_SECURITY_ADMIN_PASSWORD` | Grafana account | Grafana admin login | Change the existing account through Grafana, then update BSM; the environment variable is bootstrap-only. Verify an authenticated API/login before discarding the old password. |
+| `forgejo/forgejo-admin/password` | Forgejo break-glass account | Forgejo admin login | Change the actual account with Forgejo's admin CLI/UI, then update BSM. Verify login. Preserve `username` unless intentionally renaming the account. |
+| `semaphore/semaphore-secret/SEMAPHORE_ADMIN_PASSWORD` | Semaphore account | Semaphore admin login | Change the existing user through Semaphore, then update BSM. The environment password is bootstrap-only; verify a real login. |
+| `pocket-id/pocket-id-secret/ENCRYPTION_KEY` | Pocket ID persistent encryption key | Pocket ID data | **Preserve.** No supported re-encryption procedure is documented; losing or changing it can make encrypted data unreadable. |
+| `semaphore/semaphore-secret/SEMAPHORE_ACCESS_KEY_ENCRYPTION` | Semaphore persistent encryption key | Semaphore stored access keys | **Preserve.** No supported re-encryption procedure is documented. |
+
+### Databases
+
+| Credential | Issuer / account | Consumers | Verification / old credential |
+|---|---|---|---|
+| `immich/immich-secret/POSTGRES_PASSWORD` | PostgreSQL role `immich`, database `immich` | Immich server (`DB_PASSWORD`); PostgreSQL bootstrap env | Use `ALTER ROLE immich PASSWORD ...` on the live database, update BSM, restart `immich-server`. Do not assume restarting PostgreSQL changes the existing role. Verify reads/writes, then retire the old password. |
+| `miniflux/miniflux-postgres-secret/POSTGRES_PASSWORD` | PostgreSQL role `miniflux`, database `miniflux` | Miniflux app; PostgreSQL bootstrap env | Change the live role, update BSM, restart the app, verify feed reads/writes/polling. The database container's `POSTGRES_PASSWORD` is initialization-only. |
+| `romm/romm-mariadb-secret/PASSWD` | MariaDB account `romm-user`, database `romm` | RomM Deployment (`DB_PASSWD`) | Use MariaDB account management to change `romm-user`, update BSM, restart RomM, verify database-backed pages. |
+| `romm/romm-mariadb-secret/ROOT_PASSWORD` | MariaDB `root` account | Administrative access, not the RomM app | Change the live root account separately, update BSM, verify administrative login, then retire the old password. |
+
+### External providers and monitoring
+
+| Credential | Issuer | Consumers | Verification / old credential |
+|---|---|---|---|
+| `romm/romm-secret/SCREENSCRAPER_PASSWORD` | ScreenScraper account | RomM Deployment | Change the upstream password, update BSM, restart RomM, run a metadata lookup. Preserve `SCREENSCRAPER_USER` and endpoint settings unless intentionally changed. |
+| `smtp-relay/smtp-relay-secret/SMTP_RELAY_PASSWORD` | Mail provider / SMTP relay upstream | SMTP relay and all mail senders | Change the upstream password, update BSM, restart SMTP relay, send verification mail through Pocket ID/Mealie/Alertmanager, then revoke the old password. `SMTP_RELAY_SERVER` and `SMTP_RELAY_USERNAME` are configuration, not automatic rotation targets. |
+| `healthchecks/healthchecks-secret/PING_KEY` | Healthchecks ping key | Seven Healthchecks CronJobs | Rotate the key at Healthchecks, update BSM, wait for the Secret refresh, and run or await all seven node jobs. Revoke the old key only after every node URL succeeds. |
+| `nut/nut-upsd-users/upsd.users` | NUT `upsd.users` configuration | NUT server; Home Assistant and any other `upsc` clients | Update the account/password, update BSM, restart NUT, update Home Assistant's manual NUT credentials, and verify `upsc`/UPS status. Preserve valid NUT file syntax. |
+| `alertmanager/alertmanager-secret/watchdog-url` | Healthchecks.io check URL | Alertmanager Watchdog webhook | Create a replacement check URL, update BSM, restart Alertmanager because the file uses `subPath`, verify webhook success and Watchdog delivery, then delete the old check. |
+
+### Tailscale and CI runner
+
+| Credential | Issuer | Consumers | Verification / old credential |
+|---|---|---|---|
+| `qbittorrent/qbittorrent-ts-auth-key/TS_AUTHKEY` | Tailscale auth key | qBittorrent Tailscale container | Existing node state is unaffected until the container registers again. Replace with a key carrying the required tag, update BSM, and verify a deliberate future registration before revoking the old key. |
+| `ci-runner/ci-runner-cloudinit/tailscale-authkey` | Tailscale auth key | cloud-init plus the copy embedded in `userData` | Never rotate only one copy. Create a replacement key and runner material, update both BSM entries, recreate the VM deliberately, verify its tailnet node and Forgejo runner registration, remove stale registrations, then revoke old credentials. |
+| `tailscale/operator-oauth/client_secret` | Tailscale OAuth client | Tailscale operator and all proxies | Rotate last with identical scopes/tags. Preserve `client_id`, update BSM, restart the operator, verify ingress/egress and proxy reconciliation, then revoke the old client secret. |
+
+### Persistent-key exceptions
+
+These values are explicitly retained rather than rotated:
+
+- **Pocket ID `pocket-id-secret/ENCRYPTION_KEY`** encrypts persisted Pocket ID material. No supported re-encryption procedure is documented. Changing or losing it can make existing data unreadable.
+- **Semaphore `semaphore-secret/SEMAPHORE_ACCESS_KEY_ENCRYPTION`** encrypts Semaphore's stored access keys. No supported re-encryption procedure is documented.
+- **F1 Timing `f1timing-secrets/F1TV_SECRET_KEY`** encrypts the saved F1 TV account sign-in. Upstream documents it as set once and not changed. A replacement requires signing in to F1 TV again and leaves the old saved credential unreadable, so it is not an ordinary API-token rotation.
+
+Both values were copied byte-for-byte during migration and have not been changed since. Their old RSA-encrypted ciphertext remains recoverable from Git history, so migration did not erase historical exposure. That residual risk is accepted until the upstream applications provide a tested key-rotation or re-encryption migration; do not attempt an ad hoc replacement. Revisit on upstream releases and record any supported procedure here before use. Back up the affected application data before any future attempt.
+
 ### Deployed synchronization components
 
 - Argo CD Application: `bws-operator`, pinned to chart `sm-operator` **2.0.3** from `https://charts.bitwarden.com/`.
@@ -75,6 +176,7 @@ For cluster reconstruction, restore or reissue the machine token first, bootstra
 - CRD: `bitwardensecrets.k8s.bitwarden.com`, served/storage version **`k8s.bitwarden.com/v1`**.
 - Metrics: authenticated HTTPS on the chart's metrics Service at port 8443. The existing native Prometheus configuration scrapes it with the Prometheus service-account token; there is no Prometheus Operator or ServiceMonitor dependency. On 2026-12-03, Prometheus reported this target `up` and loaded the synchronization alert group successfully.
 - kube-state-metrics exports each `BitwardenSecret`'s creation time, status condition values and transition times, and `lastSuccessfulSyncTime`. The operator reports a false `FailedSync` condition on failure and a true `SuccessfulSync` condition on success; both can coexist, so failure alerts compare their transition times. Native Prometheus rules alert on reconciliation errors, a failure newer than the last success, and successful synchronization older than three refresh intervals (15 minutes), routed through Alertmanager.
+- On 2026-12-03, an isolated `BitwardenSecret` using a deliberately invalid token produced `BitwardenSecretSyncFailed` and `BitwardenSmOperatorReconcileErrors` in Alertmanager and delivered the email notification. Its pre-existing target Secret remained byte-identical; the scratch resources were then deleted.
 
 ## Sealed Secrets
 

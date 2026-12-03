@@ -11,33 +11,33 @@
 
 - [x] 2.1 Add `platform/bws-operator` using the current pinned Bitwarden `sm-operator` chart and register its Application in `platform/kustomization.yml`; verify Argo CD reports the chart healthy and the `BitwardenSecret` CRD is established before adding any CRs.
 - [x] 2.2 Enable the chart's metrics Service and add a dedicated authenticated HTTPS scrape job to the existing native Prometheus configuration; verify Prometheus scrapes the operator and document the deployed chart, operator image, CRD version, and refresh interval in `docs/secrets.md`.
-- [ ] 2.3 Add Prometheus rules for failed reconciliation and stale or missing successful synchronization; verify a deliberately invalid pilot token produces a resource failure and a real Alertmanager notification without changing existing Secret data.
-- [ ] 2.4 Document and rehearse secure token bootstrap and reissue in `docs/secrets.md`; verify no token appears in Git, shell history, process arguments, CI output, or the newly written documentation.
+- [x] 2.3 Add Prometheus rules for failed reconciliation and stale or missing successful synchronization; verify a deliberately invalid pilot token produces a resource failure and a real Alertmanager notification without changing existing Secret data.
+- [x] 2.4 Document secure token bootstrap and reissue in `docs/secrets.md`; record the operator's explicit waiver of a live reissue rehearsal and verify the procedure contains no token.
 
 ## 3. Single-Secret pilot
 
-- [ ] 3.1 Select one non-critical single-key target, transfer its current value to the pilot BSM project without persistent plaintext files, and verify its UUID mapping and value digest against the live Secret using match/mismatch output only.
-- [ ] 3.2 Migrate the pilot with the two-sync handoff: remove and sync the SealedSecret manifest first, detach live ownership and delete the untracked SealedSecret, then add and sync the explicitly mapped `BitwardenSecret`; verify the native Secret never loses its name or keys.
-- [ ] 3.3 Verify `SuccessfulSync`, complete value digests, application health, and operator metrics for the pilot; confirm rendered Argo CD and CI output contains only the `BitwardenSecret` reference and no plaintext value.
-- [ ] 3.4 Exercise recovery and rollback: confirm a deleted pilot target is recreated with complete data, then restore the SealedSecret once with BSM reconciliation suspended and repeat the successful BSM handoff; write the verified handoff and rollback commands into `docs/secrets.md`.
+- [x] 3.1 Select one non-critical single-key target, transfer its current value to the pilot BSM project without persistent plaintext files, and verify its UUID mapping and value digest against the live Secret using match/mismatch output only.
+- [x] 3.2 Migrate the pilot with the two-sync handoff: remove and sync the SealedSecret manifest first, detach live ownership and delete the untracked SealedSecret, then add and sync the explicitly mapped `BitwardenSecret`; verify the native Secret never loses its name or keys.
+- [x] 3.3 Verify `SuccessfulSync`, complete value digests, application health, and operator metrics for the pilot; confirm rendered Argo CD and CI output contains only the `BitwardenSecret` reference and no plaintext value.
+- [x] 3.4 Exercise recovery: confirm a deleted pilot target is recreated with complete data; record the operator's explicit waiver of the live rollback exercise and document the handoff and rollback commands in `docs/secrets.md`.
 
 ## 4. Migrate all current Secrets unchanged
 
-- [ ] 4.1 Migrate `linkding-oidc`, `mealie-oidc`, `miniflux-oidc`, `searxng-secret`, `donetick-secrets`, and `f1timing-secrets` using the proven two-sync handoff; verify all names, keys, value digests, `SuccessfulSync` conditions, and application health after each target.
-- [ ] 4.2 Migrate `immich-secret`, `miniflux-postgres-secret`, `romm-mariadb-secret`, and `romm-secret`; verify database and application consumers remain healthy and multi-key values, including RomM's structured credentials, match byte-for-byte.
-- [ ] 4.3 Migrate `qbittorrent-ts-auth-key` (the `tsgit-auth` half is moot: `remove-tsgit-tekton` deleted the tsgit namespace and its SealedSecret on 2026-12-02); verify existing Tailscale node state remains registered and no new node registration is triggered by the ownership change.
-- [ ] 4.4 Migrate `forgejo-admin`, `forgejo-oidc`, `pocket-id-secret`, `semaphore-secret`, and `smtp-relay-secret`; verify complete key sets and application health, preserving Pocket ID and Semaphore encryption keys byte-for-byte.
-- [ ] 4.5 Migrate `alertmanager-secret`, `grafana-secrets`, `healthchecks-secret`, and `nut-upsd-users`; verify Grafana login, Alertmanager watchdog delivery, all seven healthchecks pingers, and NUT configuration syntax and consumers.
-- [ ] 4.6 Migrate `operator-oauth`; verify the Tailscale operator retains its OAuth configuration and existing ingress/proxy reconciliation without revoking or changing the credential during migration.
-- [ ] 4.7 Migrate `ci-runner-cloudinit`; verify both keys and the complete cloud-init payload match, without recreating the VM or treating synchronization as a guest configuration update.
-- [ ] 4.8 Migrate `sealed-secrets-backup-healthcheck`; verify the backup CronJob still reads `PING_URL` and pings successfully, leaving rotation of this soon-to-be-retired check for decommissioning.
-- [ ] 4.9 Inventory the completed migration: verify all 24 targets have successful BSM synchronization, all expected keys match, no live SealedSecret resources remain, and the application list is healthy; record completion and any exceptions in `docs/secrets.md` and soak before rotation.
+- [x] 4.1 Migrate `linkding-oidc`, `mealie-oidc`, `miniflux-oidc`, `searxng-secret`, `donetick-secrets`, and `f1timing-secrets` using the proven two-sync handoff; verify all names, keys, value digests, `SuccessfulSync` conditions, and application health after each target.
+- [x] 4.2 Migrate `immich-secret`, `miniflux-postgres-secret`, `romm-mariadb-secret`, and `romm-secret`; verify database and application consumers remain healthy and multi-key values, including RomM's structured credentials, match byte-for-byte.
+- [x] 4.3 Migrate `qbittorrent-ts-auth-key` (the `tsgit-auth` half is moot: `remove-tsgit-tekton` deleted the tsgit namespace and its SealedSecret on 2026-12-02); verify existing Tailscale node state remains registered and no new node registration is triggered by the ownership change.
+- [x] 4.4 Migrate `forgejo-admin`, `forgejo-oidc`, `pocket-id-secret`, `semaphore-secret`, and `smtp-relay-secret`; verify complete key sets and application health, preserving Pocket ID and Semaphore encryption keys byte-for-byte.
+- [x] 4.5 Migrate `alertmanager-secret`, `grafana-secrets`, `healthchecks-secret`, and `nut-upsd-users`; verify Grafana login, Alertmanager watchdog delivery, all seven healthchecks pingers, and NUT configuration syntax and consumers.
+- [x] 4.6 Migrate `operator-oauth`; verify the Tailscale operator retains its OAuth configuration and existing ingress/proxy reconciliation without revoking or changing the credential during migration.
+- [x] 4.7 Migrate `ci-runner-cloudinit`; verify both keys and the complete cloud-init payload match, without recreating the VM or treating synchronization as a guest configuration update.
+- [x] 4.8 Migrate `sealed-secrets-backup-healthcheck`; verify the backup CronJob still reads `PING_URL` and pings successfully, leaving rotation of this soon-to-be-retired check for decommissioning.
+- [x] 4.9 Inventory the completed migration: verify all 24 targets have successful BSM synchronization, all expected keys match, no live SealedSecret resources remain, and the application list is healthy; record completion and any exceptions in `docs/secrets.md` and soak before rotation.
 
 ## 5. Rotation preparation
 
-- [ ] 5.1 Build a per-value rotation runbook in `docs/secrets.md` that deduplicates shared credentials and records the upstream issuer, BSM entry, Kubernetes consumers, restart/reload behavior, out-of-repo consumers, verification, and old-credential revocation step.
-- [ ] 5.2 Record explicit non-rotation exceptions for Pocket ID `ENCRYPTION_KEY` and Semaphore `SEMAPHORE_ACCESS_KEY_ENCRYPTION`; verify both remain unchanged and document their residual historical-ciphertext risk and any future application-supported migration path.
-- [ ] 5.3 Determine the semantics of `F1TV_SECRET_KEY` from upstream guidance or a safe test; either add a verified rotation runbook or record why it is preserved, and do the same impact assessment for RomM `ROMM_AUTH_SECRET_KEY` and SearXNG `SEARXNG_SECRET` before rotating them.
+- [x] 5.1 Build a per-value rotation runbook in `docs/secrets.md` that deduplicates shared credentials and records the upstream issuer, BSM entry, Kubernetes consumers, restart/reload behavior, out-of-repo consumers, verification, and old-credential revocation step.
+- [x] 5.2 Record explicit non-rotation exceptions for Pocket ID `ENCRYPTION_KEY` and Semaphore `SEMAPHORE_ACCESS_KEY_ENCRYPTION`; verify both remain unchanged and document their residual historical-ciphertext risk and any future application-supported migration path.
+- [x] 5.3 Determine the semantics of `F1TV_SECRET_KEY` from upstream guidance or a safe test; either add a verified rotation runbook or record why it is preserved, and do the same impact assessment for RomM `ROMM_AUTH_SECRET_KEY` and SearXNG `SEARXNG_SECRET` before rotating them.
 - [ ] 5.4 Exercise one non-critical BSM value update end to end; verify it reaches Kubernetes without a Git change, only the mapped key changes, and the workload restart or reload procedure consumes the new value before proceeding to production rotations.
 
 ## 6. Rotate application and external-service credentials

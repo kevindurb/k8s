@@ -64,14 +64,16 @@ Bootstrap token Secrets interactively from the password manager or an ephemeral 
 
 Populate and verify BSM entries before changing the live owner. Then migrate each Secret through two small Git syncs:
 
-1. **Detach the Git resource:** remove only the old SealedSecret manifest and sync the app. Because pruning is disabled, the live SealedSecret remains but Argo CD stops tracking it.
-2. **Detach live ownership:** annotate the native Secret with `sealedsecrets.bitnami.com/skip-set-owner-references: "true"`, remove its existing SealedSecret ownerReference, and delete the now-untracked SealedSecret. Verify that the native Secret and all keys remain.
+1. **Detach the Git resource:** remove only the old SealedSecret manifest and sync the app. Because pruning is disabled, the live SealedSecret remains and the Application stays `OutOfSync` until the untracked resource is deleted manually.
+2. **Detach live ownership and delete manually:** annotate the native Secret with `sealedsecrets.bitnami.com/skip-set-owner-references: "true"`, remove its existing SealedSecret ownerReference, and delete the now-untracked SealedSecret. Verify that the native Secret and all keys remain and the Application returns to `Synced`.
 3. **Introduce BSM ownership:** add the `BitwardenSecret` in a second commit and sync. The operator patches the existing Secret with identical BSM values rather than creating a replacement with a new UID.
 4. **Verify before continuing:** compare key sets and value digests without printing values, check `SuccessfulSync`, verify the application, and test a harmless synchronization or forced refresh where practical.
 
 The annotation prevents the old controller from reattaching ownership during the handoff; it can be removed only after the SealedSecret is gone. At no point should both controllers be allowed to reconcile different values into the same target.
 
-Rollback before step 3 is to restore the SealedSecret manifest and let its controller adopt the still-present native Secret. After step 3, suspend or remove the `BitwardenSecret` first, then restore the SealedSecret. The sealing keys and age-encrypted backup remain available throughout migration, rotation, and the final rollback window.
+Rollback before step 3 is to restore the SealedSecret manifest and let its controller adopt the still-present native Secret. After step 3, suspend reconciliation and remove BSM ownership first, then restore the SealedSecret. The sealing keys and age-encrypted backup remain available throughout migration, rotation, and the final rollback window.
+
+The forward pilot and deleted-target recreation were exercised successfully. The operator explicitly waived a live control-plane rollback exercise on 2026-12-03; the rollback steps are documented in `docs/secrets.md` but remain unexercised, so any real use must first disable Argo auto-sync and preserve the current Secret.
 
 ### 5. Treat value transfer as a secure data operation
 
