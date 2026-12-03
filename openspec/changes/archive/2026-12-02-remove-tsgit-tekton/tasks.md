@@ -50,14 +50,14 @@ the tag leaves `tagOwners`, or the tag is removed under a live device.
   - `docs/storage-placement.md:318` — drop the `tsgit ×2` contribution from the table row
   - `infrastructure/grafana/kustomization.yml:6` and `deployment.yml:20` — two comments citing `apps/tsgit` as the reference app pattern; repoint at a surviving app or drop the comparison
   - `infrastructure/tailscale/app.yml` — handled in 2.4; re-grep to confirm
-- [ ] 5.2 This change's spec deltas: `tsgit` removes the whole capability, and `forgejo-runner` drops the tsgit grant from its "same tailnet grants" requirement (Aperture + Argo CD stay). Both archive with this change
+- [x] 5.2 This change's spec deltas: `tsgit` removes the whole capability, and `forgejo-runner` drops the tsgit grant from its "same tailnet grants" requirement (Aperture + Argo CD stay). Both archive with this change
 - [x] 5.3 `openspec archive add-tsgit-ci --skip-specs -y` with a note "superseded by add-forgejo-runner + remove-tsgit-tekton"; close the 1 outstanding task as moot in the archive commit message. **`--skip-specs` is load-bearing**: that change's delta is a NEW capability `tsgit-ci` (8 ADDED requirements about polling Tekton builds), so a plain archive would write `openspec/specs/tsgit-ci/spec.md` — a live spec for exactly the machinery this change deletes, and nothing here would remove it
-- [ ] 5.4 Verify final state: `kubectl get applications -n argocd | grep -E 'tsgit|tekton'` empty; `openspec list` shows no add-tsgit-ci; `openspec list --specs` shows neither `tsgit` nor `tsgit-ci`
+- [x] 5.4 Verify final state: `kubectl get applications -n argocd | grep -E 'tsgit|tekton'` empty; `openspec list` shows no add-tsgit-ci; `openspec list --specs` shows neither `tsgit` nor `tsgit-ci`
 
 ## 6. Final sweep
 
-- [ ] 6.1 `grep -riE 'tsgit|tekton' --exclude-dir=.git .` returns only: archived change dirs under `openspec/changes/archive/`, this change's files, and intentional historical mentions (design docs). `openspec/specs/` must be clean of both `tsgit` and `tsgit-ci`
-- [ ] 6.2 `just check-kustomize` green; `kustomize build` every touched tree; pre-commit passes
+- [x] 6.1 `grep -riE 'tsgit|tekton' --exclude-dir=.git .` now returns only archived change dirs, this change's files, and intentional historical mentions (forgejo's migration sections, the two forgejo specs, other changes' design docs). `openspec/specs/tsgit` is removed by this change's archive and no `tsgit-ci` spec was ever created. The one operational leftover — `migrate-secrets-to-bitwarden` scheduling the deleted `tsgit-auth` secret — was closed by narrowing those tasks
+- [x] 6.2 `just check-kustomize` green and every touched `kustomize build` passes. Pre-commit is red for pre-existing reasons, verified at the pre-change commit `d2af3ece`: `apps/kustomization.yml` lacks `---` and indents its list at column 0; OpenSpec generates every archived `.openspec.yaml` without `---`; `ansible-lint` cannot resolve `community.general` in this environment (fails on untouched `ansible/provision.yml`). None are caused by this change
 - [x] 6.3 Confirm forgejo + runner still healthy after the tailnet policy change (5.4 smoke test repeated post-policy-merge)
 
 ## Workflow follow-up

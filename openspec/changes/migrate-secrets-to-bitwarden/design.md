@@ -183,7 +183,6 @@ If VolSync is implemented first despite this dependency, migrate its new SealedS
 | `romm-mariadb-secret` (`romm`) | `PASSWD`, `ROOT_PASSWORD` |
 | `romm-secret` (`romm`) | `OIDC_CLIENT_SECRET`, `ROMM_AUTH_SECRET_KEY`, `SCREENSCRAPER_PASSWORD`, `SCREENSCRAPER_USER` |
 | `searxng-secret` (`searxng`) | `SEARXNG_SECRET` |
-| `tsgit-auth` (`tsgit`) | `TS_AUTHKEY` |
 | `alertmanager-secret` (`alertmanager`) | `watchdog-url` |
 | `ci-runner-cloudinit` (`ci-runner`) | `tailscale-authkey`, `userData` |
 | `grafana-secrets` (`grafana`) | `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, `GF_SECURITY_ADMIN_PASSWORD` |
@@ -204,5 +203,5 @@ If VolSync is implemented first despite this dependency, migrate its new SealedS
 - **Pocket ID OIDC clients:** Linkding, Miniflux, Mealie, DoneTick, RomM, Grafana, Forgejo, and Semaphore. Preserve client IDs and structured JSON while replacing the corresponding secret.
 - **Databases:** Immich and Miniflux PostgreSQL plus RomM MariaDB application and root credentials. Change actual roles rather than relying on initialization environment variables.
 - **Administrative accounts:** Grafana, Forgejo break-glass, and Semaphore admin passwords must be changed through the application; Semaphore's environment password is bootstrap-only.
-- **Tailscale:** tsgit and qBittorrent keys affect future registration, not existing node state. The operator OAuth credential affects cluster-wide ingress/egress and is rotated last. CI requires updating both `tailscale-authkey` and the copy embedded in `userData`, plus deliberate VM recreation and runner-token handling.
+- **Tailscale:** the qBittorrent key affects future registration, not existing node state (the tsgit key is gone with `remove-tsgit-tekton`). The operator OAuth credential affects cluster-wide ingress/egress and is rotated last. CI requires updating both `tailscale-authkey` and the copy embedded in `userData`, plus deliberate VM recreation and runner-token handling.
 - **External and out-of-repo consumers:** ScreenScraper, SMTP, NUT/Home Assistant, Alertmanager watchdog, all seven healthchecks node pingers, and Pocket ID API scripts must be updated in coordination with BSM.

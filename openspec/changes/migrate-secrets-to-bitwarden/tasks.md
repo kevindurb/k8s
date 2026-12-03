@@ -25,7 +25,7 @@
 
 - [ ] 4.1 Migrate `linkding-oidc`, `mealie-oidc`, `miniflux-oidc`, `searxng-secret`, `donetick-secrets`, and `f1timing-secrets` using the proven two-sync handoff; verify all names, keys, value digests, `SuccessfulSync` conditions, and application health after each target.
 - [ ] 4.2 Migrate `immich-secret`, `miniflux-postgres-secret`, `romm-mariadb-secret`, and `romm-secret`; verify database and application consumers remain healthy and multi-key values, including RomM's structured credentials, match byte-for-byte.
-- [ ] 4.3 Migrate `qbittorrent-ts-auth-key` and `tsgit-auth`; verify existing Tailscale node state remains registered and no new node registration is triggered by the ownership change.
+- [ ] 4.3 Migrate `qbittorrent-ts-auth-key` (the `tsgit-auth` half is moot: `remove-tsgit-tekton` deleted the tsgit namespace and its SealedSecret on 2026-12-02); verify existing Tailscale node state remains registered and no new node registration is triggered by the ownership change.
 - [ ] 4.4 Migrate `forgejo-admin`, `forgejo-oidc`, `pocket-id-secret`, `semaphore-secret`, and `smtp-relay-secret`; verify complete key sets and application health, preserving Pocket ID and Semaphore encryption keys byte-for-byte.
 - [ ] 4.5 Migrate `alertmanager-secret`, `grafana-secrets`, `healthchecks-secret`, and `nut-upsd-users`; verify Grafana login, Alertmanager watchdog delivery, all seven healthchecks pingers, and NUT configuration syntax and consumers.
 - [ ] 4.6 Migrate `operator-oauth`; verify the Tailscale operator retains its OAuth configuration and existing ingress/proxy reconciliation without revoking or changing the credential during migration.
@@ -53,7 +53,7 @@
 - [ ] 7.1 Rotate Immich and Miniflux PostgreSQL application passwords through the live database roles; update BSM, restart database/application consumers as required, verify reads and writes, and do not rely on initialization-only environment variables.
 - [ ] 7.2 Rotate RomM MariaDB `PASSWD` and `ROOT_PASSWORD` as separate actual database accounts; verify RomM database access and administrative access with the new credentials before retiring the old ones.
 - [ ] 7.3 Rotate Grafana, Forgejo break-glass, and Semaphore administrative passwords through their application account-management paths; synchronize BSM with the actual account state and verify logins without assuming bootstrap environment variables change existing users.
-- [ ] 7.4 Replace tsgit and qBittorrent Tailscale auth keys with the required tags and registration properties; verify existing nodes remain healthy and a deliberate future registration test succeeds before revoking old keys.
+- [ ] 7.4 Replace the qBittorrent Tailscale auth key with the required tag and registration properties (the tsgit key is moot — tsgit was removed 2026-12-02); verify existing nodes remain healthy and a deliberate future registration test succeeds before revoking the old key.
 - [ ] 7.5 Rotate the CI-runner Tailscale key and Forgejo runner registration material together in `tailscale-authkey` and `userData`; recreate the VM deliberately, verify its new tailnet node and runner registration, remove stale registrations, and revoke old credentials.
 - [ ] 7.6 Rotate the Tailscale operator OAuth client last with identical scopes/tag permissions; verify the operator and existing ingress/proxy services reconcile with the replacement credential before revoking the old client.
 
