@@ -1,6 +1,9 @@
 # Rakazo (self-hosted AI bots)
 
-Status: **added (2026-11-17)**. [Rakazo](https://rakazo.com/) is an Apache-2.0 platform for
+> [!NOTE]
+> Rakazo has since been removed from this repository and cluster. This document is historical; its SealedSecret steps are not current secret-management guidance. Use [`docs/secrets.md`](secrets.md) for Bitwarden Secrets Manager.
+
+Status: **added (2026-11-17), later removed**. [Rakazo](https://rakazo.com/) is an Apache-2.0 platform for
 persistent AI bots: each bot keeps routines, can drive a browser and a shell on its own disposable
 "computer", and asks for approval before crossing a boundary the operator sets. This deployment keeps
 its Postgres, bot files and audit log on the cluster and sends model traffic to the in-cluster
