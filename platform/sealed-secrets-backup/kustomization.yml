@@ -10,6 +10,7 @@ resources:
   - rbac.yml
   - pvc.yml
   - cronjob.yml
+  - healthcheck-bitwarden-secret.yml
 
 labels:
   - includeSelectors: false
