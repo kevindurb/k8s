@@ -24,7 +24,7 @@ spec:
             claimName: config
       containers:
         - name: app
-          image: lscr.io/linuxserver/calibre:latest@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+          image: lscr.io/linuxserver/calibre:latest@sha256:a2baac27eb53fd7d3dc35f361a319fcf95cdc765eedee126f0220ae3525b0aab
           env:
             - name: TZ
               value: America/Denver
