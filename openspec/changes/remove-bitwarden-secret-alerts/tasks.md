@@ -12,10 +12,10 @@
 
 ## 3. Deploy and verify in the cluster
 
-- [ ] 3.1 Let Argo CD sync the Prometheus Application and confirm the changed ConfigMap hash rolled the pod: `kubectl -n prometheus rollout status deploy/prometheus-app-deployment` completes and the running ConfigMap no longer contains the `BitwardenSecretSync` group.
-- [ ] 3.2 Query Prometheus `/api/v1/rules` and confirm the `BitwardenSecretSync` group is absent while the `Watchdog` and `ArgoCD` groups remain, and `/api/v1/targets` still reports the `bitwarden-sm-operator` target `up`.
-- [ ] 3.3 After the Alertmanager resolve timeout, query `/api/v2/alerts` and confirm the only active alert is `Watchdog`; confirm no new Bitwarden alert email arrives at the next repeat interval.
-- [ ] 3.4 Confirm the intentionally kept custom metrics still export, for example `kube_customresource_bitwardensecret_status_condition` returns one series per `BitwardenSecret` condition.
+- [x] 3.1 Let Argo CD sync the Prometheus Application and confirm the changed ConfigMap hash rolled the pod: `kubectl -n prometheus rollout status deploy/prometheus-app-deployment` completes and the running ConfigMap no longer contains the `BitwardenSecretSync` group.
+- [x] 3.2 Query Prometheus `/api/v1/rules` and confirm the `BitwardenSecretSync` group is absent while the `Watchdog` and `ArgoCD` groups remain, and `/api/v1/targets` still reports the `bitwarden-sm-operator` target `up`.
+- [x] 3.3 After the Alertmanager resolve timeout, query `/api/v2/alerts` and confirm the only active alert is `Watchdog`; confirm no new Bitwarden alert email arrives at the next repeat interval.
+- [x] 3.4 Confirm the intentionally kept custom metrics still export, for example `kube_customresource_bitwardensecret_status_condition` returns one series per `BitwardenSecret` condition.
 
 ## 4. Validate the change
 
