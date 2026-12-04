@@ -75,7 +75,7 @@ To reissue the token:
    done
    ```
 
-4. Wait at least one 300-second refresh interval. Verify every `BitwardenSecret` reports a current `SuccessfulSync` condition/last-success timestamp, the Prometheus target and alerts are healthy, and affected applications still run.
+4. Wait at least one 300-second refresh interval. Verify the operator logs no authentication errors, every `BitwardenSecret` still reports `SuccessfulSync=True`, the Prometheus `bitwarden-sm-operator` target is `up`, and affected applications still run. `lastSuccessfulSyncTime` advances only when a value actually changes, so an unchanged timestamp is expected after a token-only rotation.
 5. Revoke the old token only after all copies and the operator have succeeded with the replacement.
 
 For cluster reconstruction, restore or reissue the machine token first, bootstrap `default/bw-auth-token`, install the `bws-operator` Application, copy the token to each namespace, then sync the declarative `BitwardenSecret` resources. Existing native Secrets need no migration during a temporary BSM outage.
@@ -186,9 +186,8 @@ Both values were copied byte-for-byte during migration and have not been changed
 - Operator image: `ghcr.io/bitwarden/sm-operator:2.1.0`.
 - Namespace: `sm-operator-system`; refresh interval: **300 seconds** (the chart minimum is 180 seconds); cloud region: **US**.
 - CRD: `bitwardensecrets.k8s.bitwarden.com`, served/storage version **`k8s.bitwarden.com/v1`**.
-- Metrics: authenticated HTTPS on the chart's metrics Service at port 8443. The existing native Prometheus configuration scrapes it with the Prometheus service-account token; there is no Prometheus Operator or ServiceMonitor dependency. On 2026-12-03, Prometheus reported this target `up` and loaded the synchronization alert group successfully.
-- kube-state-metrics exports each `BitwardenSecret`'s creation time, status condition values and transition times, and `lastSuccessfulSyncTime`. The operator reports a false `FailedSync` condition on failure and a true `SuccessfulSync` condition on success; both can coexist, so failure alerts compare their transition times. Native Prometheus rules alert on reconciliation errors, a failure newer than the last success, and successful synchronization older than three refresh intervals (15 minutes), routed through Alertmanager.
-- On 2026-12-03, an isolated `BitwardenSecret` using a deliberately invalid token produced `BitwardenSecretSyncFailed` and `BitwardenSmOperatorReconcileErrors` in Alertmanager and delivered the email notification. Its pre-existing target Secret remained byte-identical; the scratch resources were then deleted.
+- Metrics: authenticated HTTPS on the chart's metrics Service at port 8443. The existing native Prometheus configuration scrapes it with the Prometheus service-account token; there is no Prometheus Operator or ServiceMonitor dependency, and Prometheus reports the target `up`.
+- kube-state-metrics exports each `BitwardenSecret`'s creation time, status condition values and transition times, and `lastSuccessfulSyncTime`. The operator reports `SuccessfulSync=True` on success. On failure it sets a `FailedSync` condition with status **False** (reason `ReconciliationFailed`) and never clears it, and `lastSuccessfulSyncTime` advances only when the operator actually writes the target Secret. Both are available for manual inspection, but no Prometheus rules or Alertmanager routes are maintained for Bitwarden synchronization: the former alert group was removed because a delta-polling operator makes "stale" meaningless and the inverted, never-cleared `FailedSync` condition made failure alerts latch indefinitely. Inspect the operator's `up` target, `controller_runtime_reconcile_errors_total`, and `BitwardenSecret` status directly instead.
 
 ## Sealed Secrets
 
