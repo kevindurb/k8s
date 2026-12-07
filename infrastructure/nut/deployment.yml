@@ -60,7 +60,7 @@ spec:
         - name: app
           # 2.8.5-1 (the newer build) ships without /bin/sh, so the wrapper
           # below cannot run there. This is the build verified end to end.
-          image: instantlinux/nut-upsd:2.8.5-r1@sha256:5c381e37e764d48e74350a727cc27d4e9baee2b7eec1223e8a83bee05e4c9ee0
+          image: instantlinux/nut-upsd:2.8.5-r1@sha256:dc21df2022a8b8ea0dfc2b4e73c0484ce611b6e4cb5eb681396733cf35ddd791
           # usbhid-ups has no other way to reach the device.
           securityContext:
             privileged: true
