@@ -1,0 +1,7 @@
+---
+endpoints:
+  - name: macro-tracker
+    group: apps
+    url: http://macro-tracker-app-service.macro-tracker/healthz
+    conditions:
+      - '[STATUS] == 200'

@@ -316,6 +316,7 @@ else here is one functional group.
 | semaphore | 5Gi / 4.9 MiB |
 | miniflux | 1Gi / 126 MiB (postgres) |
 | linkding, golink, consignment-app | <0.1 total |
+| macro-tracker | 1Gi / ~0 (new SQLite database) |
 
 ≈ **7 GiB**. `rakazo` is already pinned to `drone-03` in git
 (`apps/rakazo/{workloads,bootstrap,migrate}.yml`), which makes it the natural first
