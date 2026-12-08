@@ -21,7 +21,7 @@ spec:
             claimName: data
       containers:
         - name: app
-          image: ghcr.io/kevindurb/macro-tracker:v0.3.0@sha256:5f63b3c4a5b96b5f6e37e02d336285c11ca03f1eca49bfec73bd72b822f56f1b
+          image: ghcr.io/kevindurb/macro-tracker:v0.4.0@sha256:3de741e429d05bb6f291b521eee9d9722a29e224a9b2507215a5e2041be9977d
           env:
             - name: TZ
               value: America/Denver
@@ -29,6 +29,13 @@ spec:
               value: https://macro-tracker.beaver-cloud.ts.net
             - name: OIDC_DISCOVERY_URL
               value: https://idp.beaver-cloud.ts.net/.well-known/openid-configuration
+            # Optional photo-to-quick-add estimation. Aperture authorizes by
+            # tailnet identity, so no AI_API_KEY is set; the pod reaches the
+            # gateway as tag:k8s-ai through the ai-egress ProxyGroup.
+            - name: AI_BASE_URL
+              value: https://ai.beaver-cloud.ts.net/v1
+            - name: AI_MODEL
+              value: gemma4:31b
           envFrom:
             - secretRef:
                 name: macro-tracker-oidc
