@@ -21,7 +21,7 @@ spec:
             claimName: data
       containers:
         - name: app
-          image: ghcr.io/kevindurb/macro-tracker:v0.2.0@sha256:59334e74ab58cf0ce4341f5ff6840128653859b7e08318a59c6363b6a1a43051
+          image: ghcr.io/kevindurb/macro-tracker:v0.3.0@sha256:5f63b3c4a5b96b5f6e37e02d336285c11ca03f1eca49bfec73bd72b822f56f1b
           env:
             - name: TZ
               value: America/Denver
