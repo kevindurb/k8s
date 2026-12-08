@@ -6,6 +6,7 @@ namePrefix: macro-tracker-
 resources:
   - ./deployment.yml
   - ./oidc-bitwarden-secret.yml
+  - ./mealie-bitwarden-secret.yml
 components:
   - ../../components/storage-home-drone-03
   - ../../components/app-pod-hardening

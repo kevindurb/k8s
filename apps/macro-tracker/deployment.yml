@@ -36,6 +36,16 @@ spec:
               value: https://ai.beaver-cloud.ts.net/v1
             - name: AI_MODEL
               value: gemma4:31b
+            # Optional read-only Mealie integration: shared recipe and meal-plan
+            # metadata for every authenticated user. In-cluster Service, not the
+            # tailnet Ingress. Both variables must be set or startup fails.
+            - name: MEALIE_BASE_URL
+              value: http://mealie-app-service.mealie
+            - name: MEALIE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: macro-tracker-mealie
+                  key: MEALIE_API_TOKEN
           envFrom:
             - secretRef:
                 name: macro-tracker-oidc
