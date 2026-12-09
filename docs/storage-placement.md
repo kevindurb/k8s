@@ -243,7 +243,7 @@ as of 2026-11-19. Each node: 4 vCPU, ~22 GiB, 1 GbE, one 1 TB NVMe split into a
 | --- | --- | --- |
 | **drone-01** | media playback + photos + identity | everything that reads the NFS share or the photo library, so one node takes the media I/O; `pocket-id` sits here to keep auth off the platform node |
 | **drone-02** | home / IoT | defined by hardware: the Zigbee USB dongle is here, so the automation stack follows it |
-| **drone-03** | platform + background | Prometheus/Alertmanager/Gatus, the *arr stack, personal apps, `rakazo`, `browser` |
+| **drone-03** | platform + background | Prometheus/Alertmanager/Gatus, the *arr stack, personal apps, `rakazo` |
 | **drone-04** | bulk media + hardware | 12 TB pool, NFS, Blu-ray drives, transcode jobs. Keeps its `dedicated=storage` taint; never joins the mesh |
 
 Three deliberate separations:
@@ -308,7 +308,7 @@ else here is one functional group.
 | prometheus | 35Gi / 2.2 (plus 28 GiB of snapshot history on the current pool) |
 | alertmanager / gatus | 1G each / ~0 |
 | rakazo (api, worker, web, postgres) | data 30Gi / ~0, database 20Gi / 0.1, web-assets 2Gi / 0.05 |
-| browser | 5Gi / 0.5 |
+| browser (retired; dormant `browser-data` profile) | 5Gi / 0.5 retained |
 | radarr / sonarr | 10G each / 0.8 & 0.2 + `*-nas-media` |
 | qbittorrent | config 10Gi, ts-state 1Gi + `qbittorrent-nas-media` (app at 0 replicas) |
 | f1timing / pokesim | 30Gi / 1.7, 10Gi / 0.9 |
@@ -318,9 +318,11 @@ else here is one functional group.
 | linkding, golink, consignment-app | <0.1 total |
 | macro-tracker | 1Gi / ~0 (new SQLite database) |
 
-≈ **7 GiB**. `rakazo` is already pinned to `drone-03` in git
-(`apps/rakazo/{workloads,bootstrap,migrate}.yml`), which makes it the natural first
-canary: pinned, small, and a database to prove real recovery.
+≈ **7 GiB**, including the dormant 0.5 GiB browser profile measured above. The browser app is
+retired; its `browser-data` claim is intentionally retained without a workload and is not an active
+placement responsibility. Do not delete it without a separate data-cleanup decision. `rakazo` is
+already pinned to `drone-03` in git (`apps/rakazo/{workloads,bootstrap,migrate}.yml`), which makes
+it the natural first canary: pinned, small, and a database to prove real recovery.
 
 ### Not pinned at all
 
@@ -831,5 +833,3 @@ Open, deliberately deferred:
   zrepl's `source` glob (see the snapshot-history note under the mesh).
 - Converting the hostNetwork apps to ClusterIP + Ingress so they can move again.
 - Whether `prometheus` should keep a PVC or move to a static local PV per node.
-- Whether the `browser` app (unpinned today) should join the platform group
-  explicitly or keep floating.

@@ -34,7 +34,6 @@ resources:
   - ./minecraft/app.yml
   - ./pokesim/app.yml
   - ./f1timing/app.yml
-  - ./browser/app.yml
   - ./music-assistant/app.yml
   - ./prowlarr/app.yml
   - ./seerr/app.yml
