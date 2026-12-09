@@ -52,7 +52,7 @@ drained pod returns with its cookies, storage and signed-in sessions intact.
 
 **Reason**: No running browser remains to consume or update a persistent profile.
 
-**Migration**: Preserve the dormant `browser-data` PersistentVolumeClaim and its backing volume after the pod is deleted. Do not delete the namespace, claim, volume, or replicas as part of this change; later destruction requires separate approval.
+**Migration**: The user deleted the Application with foreground cascade after publication, removing the `browser-data` claim; its `Retain` PersistentVolume remains `Released` and holds the profile backing data. Preserve that PV, its zvol, and replicas; later destruction requires separate approval.
 
 #### Scenario: Pod is replaced by an image update
 

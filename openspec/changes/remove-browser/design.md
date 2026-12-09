@@ -8,7 +8,7 @@ The browser is one Argo CD Application with one pod containing Chrome and Playwr
 
 Read-only inspection on 2026-12-09 found the live Deployment and pod, both Services, both Ingresses, the claim, and `browser-gatus-5h86g87g7f`. The Argo CD Application has no deletion finalizer. Initial planning found no connector named `Browser`, but apply preflight inspected the live configuration and found a ready custom MCP connector named `chrome` targeting `https://browser-mcp.beaver-cloud.ts.net/mcp`; connector names alone are therefore insufficient to identify the integration.
 
-The claim contains the only browser profile and potentially saved credentials. The namespace must therefore not be used as a shorthand deletion target. The browser uses shared `tag:apps` ingress policy; it owns no dedicated tailnet tag or policy entry.
+The claim contained the only browser profile and potentially saved credentials. After publication, the user explicitly deleted the Application with foreground cascade, removing the claim and namespace resources; because the PV uses `Retain`, `pvc-dafc15ba-2fb1-4a2a-bf58-c13d9042a325` remains `Released` with the backing profile data. The browser uses shared `tag:apps` ingress policy; it owns no dedicated tailnet tag or policy entry.
 
 ## Goals / Non-Goals
 
@@ -16,7 +16,7 @@ The claim contains the only browser profile and potentially saved credentials. T
 
 - Leave zero running browser pods, direct UI/MCP endpoints, browser health checks, or dashboard links.
 - Stop GitOps and Aperture from advertising or recreating the retired service.
-- Preserve the profile claim and backing storage without any mounted consumer.
+- Preserve the profile backing PV, zvol, and replicas without any mounted consumer after the user's cascade deletion removed the claim.
 - Make targeted documentation and spec updates while leaving unrelated applications and connectors untouched.
 
 **Non-Goals:**
@@ -38,19 +38,11 @@ Validate and publish the manifest removal first. With pruning disabled, this sto
 
 The alternative — deleting live resources first — would fight Argo CD self-healing. Relying on the parent sync to prune them is not an option because `prune: false` is intentional.
 
-### Use non-cascading Application deletion and an explicit resource allowlist
+### Preserve Retained storage after the user's cascade deletion
 
-Immediately before deletion, confirm that the Application still has no `resources-finalizer.argocd.argoproj.io` finalizer; abort if one appears rather than risking a cascade. Use plain `kubectl -n argocd delete application browser`, not a cascading Argo CD deletion.
+The reviewed plan used a non-cascading Application deletion and an explicit workload allowlist to keep the PVC. During apply, the user instead explicitly used Argo CD's foreground cascade deletion; Argo's event and server log record `admin` deleting the Application with `cascade: true`. That removed the Deployment, Services, Ingresses, generated ConfigMap, and PVC.
 
-Delete only the two Ingresses, the Deployment, the two Services, and ConfigMaps labelled `gatus.io/enabled=true` in the `browser` namespace. Wait for the pod to terminate. Sweep for operator-derived resources by name, but do not delete unmatched or shared infrastructure. Never delete the namespace or `browser-data` claim in this change.
-
-Deleting namespace `browser` would be shorter, but was rejected because it would also delete the claim and could destroy the backing volume. A cascading Application delete carries the same risk.
-
-### Retain a dormant namespace and claim
-
-Keep `browser-data` Bound and record its PersistentVolume name before and after teardown. No pod may mount it after the Deployment is gone. Its zvol and replicas remain untouched until a separate, explicitly approved data-cleanup change.
-
-Migrating the profile or taking a new backup would expand scope and create another credential-bearing copy. Immediate destruction is also outside the request as planned; dormant retention is the reversible default.
+No data was destroyed because the PV's reclaim policy is `Retain`: `pvc-dafc15ba-2fb1-4a2a-bf58-c13d9042a325` remains `Released` with the profile data. Accept the user's explicit choice, do not recreate a claim merely to match the earlier plan, and do not delete the PV, zvol, or replicas without separate approval. Migrating the profile or taking a new backup would expand scope and create another credential-bearing copy.
 
 ### Remove only browser-specific operational documentation
 
@@ -68,7 +60,7 @@ Both Ingresses use the shared `tag:apps`; removing that tag or its grants would 
 
 ## Risks / Trade-offs
 
-- **Accidental profile destruction during Argo CD deletion** → Require a finalizer check immediately before a plain, non-cascading Application delete; use an explicit resource allowlist and never delete the namespace or PVC. Verify the same PV remains Bound afterward.
+- **Accidental profile destruction during deletion** → The user intentionally used a foreground cascade, which deleted the PVC, but the PV's `Retain` policy preserved the backing data. Verify that same PV remains `Released` and never delete the PV, its zvol, or replicas without separate approval.
 - **Argo CD recreates manually deleted resources** → Publish the Git removal first, delete the Application second, and delete workload resources only after reconciliation ownership is gone.
 - **Aperture configuration changes between preflight and update** → Re-read the current hash immediately before the optimistic-concurrency `PUT`, remove only `connectors.servers.chrome`, and compare the full connector inventory afterward to catch unintended changes.
 - **Direct MCP clients or bookmarked UI sessions fail after removal** → This is the intended breaking behavior. Remove the connector if present, delete both ingress paths, and verify both names no longer serve the application.
@@ -79,9 +71,9 @@ Both Ingresses use the shared `tag:apps`; removing that tag or its grants would 
 
 ## Migration Plan
 
-1. Inventory the Application, browser resources, PVC/PV, and Aperture configuration. Abort if the Application has gained a deletion finalizer. Back up and remove only the `chrome` connector targeting the browser MCP upstream.
-2. Remove the app and dashboard entries, update documentation, and run the repository validation. Publish the Git changes and let the parent Argo CD Application sync without pruning.
-3. Confirm the Application is still non-cascading, delete its custom resource, then delete the explicit browser workload and networking resources. Wait for pod termination and remove the generated Gatus ConfigMap.
-4. Verify both tailnet endpoints are gone, no browser pod/Deployment/Service/Ingress remains, no browser Gatus entry or Homer item remains, and no `chrome_browser_*` tools are listed. Confirm the namespace and `browser-data` claim remain and the recorded PV is unchanged.
+1. Inventory the Application, browser resources, PVC/PV, and Aperture configuration, then back up and remove only the `chrome` connector targeting the browser MCP upstream.
+2. Remove the app and dashboard entries, update documentation, run repository validation, and publish the Git changes.
+3. Record the user's explicit foreground cascade deletion of the `browser` Application, which removed the workload, networking, monitoring configuration, and profile claim.
+4. Verify both tailnet endpoints are gone, no browser workload or dashboard/status entry remains, no `chrome_browser_*` tools are listed, and the original PV remains `Released` with its zvol and replicas untouched.
 5. Roll back before live deletion by reverting the Git edits and restoring any connector from its backup. After live deletion, restore the Git manifests and let Argo CD recreate the Application against the retained claim, then restore the connector only if it existed before. The profile is available precisely because this plan does not delete it.
 6. After the retired state is verified, archive `add-cluster-browser-mcp` before archiving this change. Profile retention duration and eventual destruction remain a separate decision.

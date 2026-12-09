@@ -20,22 +20,22 @@
 
 ## 4. Publish the GitOps removal
 
-- [ ] 4.1 Publish the reviewed changes through the normal GitOps review/merge process and wait for the Argo CD Application named `apps` to become Synced and Healthy; verify its source revision includes the removal and the `browser` Application and `browser-data` claim still exist because pruning is disabled.
-- [ ] 4.2 Before live deletion, repeat the Application finalizer check and the recorded-PV comparison; verify the finalizer is still absent, `browser-data` is Bound to the same PV, and no new browser workload or connector has appeared. Abort rather than using a cascading delete if any safeguard fails.
+- [x] 4.1 Publish the reviewed changes through the normal GitOps review/merge process and wait for the Argo CD Application named `apps` to become Synced and Healthy at the removal revision `7f590eea`. Record that the user then explicitly deleted the `browser` Application with foreground cascade, so the child Application and `browser-data` claim no longer exist.
+- [x] 4.2 Verify the post-deletion safeguards: the `browser` Application and `browser-data` PVC are absent, the original PV still exists with `Retain`/`Released`, and no new browser workload or connector has appeared. Abort if the recorded PV is missing.
 
 ## 5. Live service teardown
 
-- [ ] 5.1 Delete only the Argo CD custom resource with plain `kubectl -n argocd delete application browser`; verify `kubectl -n argocd get application browser` returns NotFound while namespace `browser` and the Bound `browser-data` PVC remain on the recorded PV.
-- [ ] 5.2 Delete `browser-ingress-ui` and `browser-ingress-mcp` from namespace `browser`; verify `kubectl -n browser get ingress` returns no resources and inspect Tailscale operator resources for the two ingress names, deleting only confirmed browser-derived leftovers if any remain.
-- [ ] 5.3 Delete Deployment `browser-app-deployment` and Services `browser-ui-service` and `browser-mcp-service`; wait for the browser pod to terminate, then verify no browser Deployment, pod, or Service remains and the PVC is still Bound to the unchanged PV with no workload mounting it.
-- [ ] 5.4 Delete generated browser monitoring configuration with `kubectl -n browser delete configmap -l gatus.io/enabled=true`; verify no ConfigMap with that label remains in the namespace and the Gatus configuration no longer contains the browser endpoint. Do not delete `kube-root-ca.crt`, the namespace, or the PVC.
+- [x] 5.1 Verify the user's foreground cascade deletion: `kubectl -n argocd get application browser` returns NotFound, all browser workload and networking resources are gone, and PV `pvc-dafc15ba-2fb1-4a2a-bf58-c13d9042a325` remains `Released` with the profile data.
+- [x] 5.2 Delete `browser-ingress-ui` and `browser-ingress-mcp` from namespace `browser`; verify `kubectl -n browser get ingress` returns no resources and inspect Tailscale operator resources for the two ingress names, deleting only confirmed browser-derived leftovers if any remain.
+- [x] 5.3 Verify the cascade deletion removed Deployment `browser-app-deployment`, its pod, Services `browser-ui-service` and `browser-mcp-service`, and the `browser-data` PVC; confirm the original PV remains `Released` with no workload mounting it.
+- [ ] 5.4 Verify the cascade deletion removed the generated browser Gatus ConfigMap, no ConfigMap with `gatus.io/enabled=true` remains in namespace `browser`, and the live Gatus configuration no longer contains the browser endpoint. Leave `kube-root-ca.crt`, the empty namespace, and the Released PV intact.
 
 ## 6. Acceptance verification
 
 - [ ] 6.1 Request `https://browser.beaver-cloud.ts.net` and `https://browser-mcp.beaver-cloud.ts.net/mcp`; verify neither returns the browser UI or a successful MCP response, and confirm cluster-wide Ingress/Service sweeps contain no browser-serving resources. Connection errors or tailnet not-found responses are acceptable; a live browser response is not.
 - [ ] 6.2 Recheck Aperture's connectors and aggregated tool list; verify `chrome` and `chrome_browser_*` tools are absent and the remaining connector inventory matches the preflight baseline except for the intentional removal recorded in 1.3.
 - [ ] 6.3 Open the live Homer dashboard and Gatus status page; verify neither presents a Browser entry and unrelated applications remain listed and healthy.
-- [ ] 6.4 Run `kubectl -n browser get all,pvc,configmap` and verify there are no browser workloads or Services, `browser-data` is Bound to the same PV recorded in 1.1, and only intentional dormant namespace resources remain. Confirm no PV, zvol, or storage replica was deleted.
+- [ ] 6.4 Run `kubectl -n browser get all,pvc,configmap` and verify there are no browser workloads or Services and no PVC, while PV `pvc-dafc15ba-2fb1-4a2a-bf58-c13d9042a325` remains `Released` with `Retain`. Confirm its zvol and storage replicas still exist and were not deleted.
 
 ## Workflow follow-up
 
