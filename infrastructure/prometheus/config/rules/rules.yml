@@ -506,14 +506,6 @@ groups:
         annotations:
           summary: ZFS pool {{ $labels.pool }} health is not ONLINE
 
-      - alert: ZfsPoolFreeSpaceLow
-        expr: zfs_pool_free_bytes < 500e9
-        for: 30m
-        labels:
-          severity: warning
-        annotations:
-          summary: ZFS pool {{ $labels.pool }} has under 500 GB free
-
   - name: Kubernetes
     rules:
       - alert: KubernetesNodeNotReady
