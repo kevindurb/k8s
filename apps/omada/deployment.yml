@@ -25,7 +25,7 @@ spec:
             claimName: volume
       containers:
         - name: omada
-          image: mbentley/omada-controller:6@sha256:22ec0c53363d77622c3ad59e28ca80affc065736f5e01aff03248fa4baa9c5da
+          image: mbentley/omada-controller:6@sha256:c2b389125a77a75bcf8a10d07045f46f4906da3409a1d956583b49fed343b32d
           env:
             - name: TZ
               value: America/Denver
