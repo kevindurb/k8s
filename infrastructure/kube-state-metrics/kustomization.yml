@@ -5,7 +5,7 @@ kind: Kustomization
 namespace: kube-system
 
 resources:
-  - https://github.com/kubernetes/kube-state-metrics//examples/standard?ref=v2.20.0
+  - https://github.com/kubernetes/kube-state-metrics//examples/standard?ref=v2.21.0
   - ./rbac.yml
 
 configMapGenerator:
