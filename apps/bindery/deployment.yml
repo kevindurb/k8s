@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-deployment
+  annotations:
+    reloader.stakater.com/auto: 'true'
+  labels: &labels
+    app.kubernetes.io/component: app
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      volumes:
+        - name: nas-media
+          persistentVolumeClaim:
+            claimName: nas-media
+        - name: config
+          persistentVolumeClaim:
+            claimName: config
+      containers:
+        - name: app
+          image: ghcr.io/vavallee/bindery:1.56.0@sha256:fd8c42389fc2f3d00da8773adacc3589e8987962983f266cb9a50a363c92f1ad
+          env:
+            - name: TZ
+              value: America/Denver
+            - name: BINDERY_LIBRARY_DIR
+              value: /media/Books
+            - name: BINDERY_AUDIOBOOK_DIR
+              value: /media/Audiobooks
+            - name: BINDERY_DOWNLOAD_DIR
+              value: /media/Downloads/bindery
+            - name: BINDERY_IMAGE_CACHE_MAX_MB
+              value: '512'
+            - name: BINDERY_OIDC_REDIRECT_BASE_URL
+              value: https://bindery.beaver-cloud.ts.net
+            - name: BINDERY_OIDC_POCKETID_ISSUER
+              value: https://idp.beaver-cloud.ts.net
+            - name: BINDERY_OIDC_ADMIN_GROUP
+              value: admins
+          envFrom:
+            - secretRef:
+                name: bindery-oidc
+          volumeMounts:
+            - name: nas-media
+              mountPath: /media
+            - name: config
+              mountPath: /config
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 1Gi
+              cpu: 500m
+          ports:
+            - name: http
+              containerPort: 8787
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: http
+            timeoutSeconds: 3
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: zfs-local
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-service
+  labels: &labels
+    app.kubernetes.io/component: app
+spec:
+  selector: *labels
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress
+  annotations:
+    tailscale.com/proxy-group: ingress-proxy-group
+    tailscale.com/tags: tag:media
+spec:
+  defaultBackend:
+    service:
+      name: app-service
+      port:
+        name: http
+  ingressClassName: tailscale
+  tls:
+    - hosts: [bindery]

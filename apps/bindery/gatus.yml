@@ -1,0 +1,7 @@
+---
+endpoints:
+  - name: bindery
+    group: apps
+    url: http://bindery-app-service.bindery/api/v1/health
+    conditions:
+      - '[STATUS] == 200'

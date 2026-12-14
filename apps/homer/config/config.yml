@@ -121,6 +121,10 @@ services:
         url: https://bazarr.beaver-cloud.ts.net
         icon: fas fa-closed-captioning
 
+      - name: Bindery
+        url: https://bindery.beaver-cloud.ts.net
+        icon: fas fa-book-open
+
       - name: qBittorrent
         url: https://qbittorrent.beaver-cloud.ts.net
         icon: fas fa-cloud-download-alt

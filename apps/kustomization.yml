@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./project.yml
   - ./audiobookshelf/app.yml
+  - ./bindery/app.yml
   - ./calibre-web/app.yml
   - ./calibre/app.yml
   - ./consignment-app/app.yml
