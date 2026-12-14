@@ -117,6 +117,7 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | `grafana/grafana-secrets/GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` | Pocket ID client | Grafana Deployment, `envFrom` | Complete a Grafana OAuth login after restart; preserve the client ID. |
 | `forgejo/forgejo-oidc/secret` | Pocket ID client | Forgejo Helm values / `forgejo-oidc` Secret | Complete a Forgejo OIDC login; preserve `forgejo-oidc/key`. |
 | `semaphore/semaphore-secret/SEMAPHORE_OIDC_PROVIDERS` | Pocket ID clients, structured JSON | Semaphore Deployment | Update only the affected provider's secret, preserve valid JSON/client IDs, restart, and complete an OIDC login. Do not regenerate the entire JSON blindly. |
+| `bindery/bindery-oidc/BINDERY_OIDC_POCKETID_CLIENT_SECRET` | Pocket ID client `bindery` | Bindery Deployment, env var via `BitwardenSecret` (`bindery-oidc`) | Complete an OIDC login via Pocket ID; preserve the client ID. Env var is issuer-bound via `BINDERY_OIDC_POCKETID_ISSUER`. |
 
 ### Application signing, API, and administrative credentials
 
@@ -320,4 +321,3 @@ Cadence: once a quarter, reusing the restore procedure above end-to-end. Compare
 | Date       | Artifact                          | Result |
 |------------|-----------------------------------|--------|
 | 2026-12-02 | `sealed-secrets-key-20261202T135714Z.yaml.age` | PASS — restored `sealed-secrets-keyqmjnw` fingerprint matches `kubeseal --fetch-cert` (F8:23:5B:C2:D7:FE:C2:F5:AB:15:10:25:99:83:C0:12:F9:F6:F4:7D:6A:C0:FF:70:D6:CA:CD:D1:A5:80:4D:91) |
-

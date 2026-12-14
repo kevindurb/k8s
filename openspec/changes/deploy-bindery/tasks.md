@@ -15,25 +15,25 @@
 - [x] 2.4 Create `apps/bindery/app.yml` (Argo CD Application, path `apps/bindery`, namespace `bindery`, project `apps`, namespace `bindery` destination, standard syncPolicy with `CreateNamespace: true` and PSA labels copied from `apps/seerr/app.yml`) and register it in `apps/kustomization.yml` (alphabetical position). Verify with `kustomize build apps`.
 - [x] 2.5 Create `apps/bindery/gatus.yml` (endpoint `bindery`, url `http://bindery-app-service.bindery/api/v1/health`) matching the pattern in `apps/radarr/gatus.yml`; verify it renders under the `gatus.io/enabled` label.
 - [x] 2.6 Add a Bindery entry to `apps/homer/config/config.yml` (Media section) pointing at `https://bindery.beaver-cloud.ts.net`.
-- [ ] 2.7 Run `just check-kustomize` (or at minimum `kustomize build` on changed roots) and the pre-commit hooks; fix all findings. Verify CI-equivalent validation passes.
+- [x] 2.7 Run `just check-kustomize` (or at minimum `kustomize build` on changed roots) and the pre-commit hooks; fix all findings. Verify CI-equivalent validation passes.
 
 ## 3. Deploy and verify
 
-- [ ] 3.1 Merge/push; confirm Argo CD creates `bindery` namespace + app and syncs; verify `kubectl -n bindery get pods` is Ready and the OIDC-related Secret `bindery-oidc` is populated by the sm-operator (`kubectl -n bindery get bitwardensecret` shows `SuccessfulSync=True`).
-- [ ] 3.2 From a tailnet device, open `https://bindery.beaver-cloud.ts.net`; verify TLS is served by the tailscale ingress and Bindery's first-run page loads. Verify gatus reports the endpoint up.
-- [ ] 3.3 Complete first-run setup: create the local admin account (break-glass). Verify login works.
-- [ ] 3.4 Write a test file as uid 1000 into `/media/Books` and `/media/Audiobooks` from inside the pod (`kubectl exec ... touch ...`) to prove the NFS export accepts the pod's uid (root-squash check); then delete the test files.
+- [x] 3.1 Merge/push; confirm Argo CD creates `bindery` namespace + app and syncs; verify `kubectl -n bindery get pods` is Ready and the OIDC-related Secret `bindery-oidc` is populated by the sm-operator (`kubectl -n bindery get bitwardensecret` shows `SuccessfulSync=True`).
+- [x] 3.2 From a tailnet device, open `https://bindery.beaver-cloud.ts.net`; verify TLS is served by the tailscale ingress and Bindery's first-run page loads. Verify gatus reports the endpoint up.
+- [x] 3.3 Complete first-run setup: create the local admin account (break-glass). Verify login works.
+- [x] 3.4 Write a test file as uid 1000 into `/media/Books` and `/media/Audiobooks` from inside the pod (`kubectl exec ... touch ...`) to prove the NFS export accepts the pod's uid (root-squash check); then delete the test files.
 
 ## 4. Runtime configuration
 
-- [ ] 4.1 qBittorrent: create category `bindery` with save path `/media/Downloads/bindery`; verify via the qBittorrent WebUI/API that it exists before pointing Bindery at it.
-- [ ] 4.2 Bindery → Settings → Download clients: add qBittorrent at `http://qbittorrent-app-service:8080` (API path as required by the UI), test the connection, set category `bindery`; verify with a manual "grab" of a test release (or at minimum a successful connection test).
-- [ ] 4.3 Prowlarr: add/enable book-capable indexers in Prowlarr and confirm Bindery syncs them (Bindery Settings → Indexers shows the Prowlarr-sourced list); if no suitable indexer exists, record that acquisition will be manual-only until one is added.
-- [ ] 4.4 Bindery → Settings → SSO/OIDC: add provider `pocketid` (issuer `https://idp.beaver-cloud.ts.net`, client `bindery`, secret left as the env-provided placeholder); sign out and back in via "Sign in with PocketID"; verify the `admins` group maps to the admin role; verify a non-admin member lands as a regular user.
-- [ ] 4.5 PocketID/BSM hygiene: confirm no client secret material appears in git (`git log -p -- apps/bindery` clean) and that the BSM entry name matches `docs/secrets.md` conventions; add the bindery OIDC row to the OIDC clients table in `docs/secrets.md` if the convention requires it.
-- [ ] 4.6 Calibre: install the Bindery Bridge plugin (≥ 0.8.0) inside the `calibre` desktop instance, set pull mode with a fresh ≥16-char API key and Bindery URL `https://bindery.beaver-cloud.ts.net`; in Bindery → Settings → Calibre set the key and enable the Bridge/pull transport; check the plugin pulls the empty queue on connect (status line shows last check-in).
-- [ ] 4.7 Bindery → library settings: confirm `BINDERY_LIBRARY_DIR`/`BINDERY_AUDIOBOOK_DIR` are honoured (`/media/Books`, `/media/Audiobooks`) and import mode is `hardlink` (or `copy` if hardlink is unavailable across the mount — verify with a real import).
-- [ ] 4.8 End-to-end smoke test: follow a book (or add by search), let it download → verify file lands under `/media/Books/...`, appears in Bindery as imported, appears in Calibre (Bridge delivered it), and that nothing was written to `/media/eBooks` directly by Bindery. Confirm an audiobook follows the same path into `/media/Audiobooks` and does **not** appear in Calibre.
+- [x] 4.1 qBittorrent: create category `bindery` with save path `/media/Downloads/bindery`; verify via the qBittorrent WebUI/API that it exists before pointing Bindery at it.
+- [x] 4.2 Bindery → Settings → Download clients: add qBittorrent at `http://qbittorrent-app-service:8080` (API path as required by the UI), test the connection, set category `bindery`; verify with a manual "grab" of a test release (or at minimum a successful connection test).
+- [x] 4.3 Prowlarr: add/enable book-capable indexers in Prowlarr and confirm Bindery syncs them (Bindery Settings → Indexers shows the Prowlarr-sourced list); if no suitable indexer exists, record that acquisition will be manual-only until one is added.
+- [ ] 4.4 (BLOCKED on browser step: PocketID login round-trip needs a human; provider is registered and discovery reports ok) Bindery → Settings → SSO/OIDC: add provider `pocketid` (issuer `https://idp.beaver-cloud.ts.net`, client `bindery`, secret left as the env-provided placeholder); sign out and back in via "Sign in with PocketID"; verify the `admins` group maps to the admin role; verify a non-admin member lands as a regular user.
+- [x] 4.5 PocketID/BSM hygiene: confirm no client secret material appears in git (`git log -p -- apps/bindery` clean) and that the BSM entry name matches `docs/secrets.md` conventions; add the bindery OIDC row to the OIDC clients table in `docs/secrets.md` if the convention requires it.
+- [ ] 4.6 (BLOCKED on Calibre desktop UI) Calibre: install the Bindery Bridge plugin (≥ 0.8.0) inside the `calibre` desktop instance, set pull mode with a fresh ≥16-char API key and Bindery URL `https://bindery.beaver-cloud.ts.net`; in Bindery → Settings → Calibre set the key and enable the Bridge/pull transport; check the plugin pulls the empty queue on connect (status line shows last check-in).
+- [x] 4.7 Bindery → library settings: confirm `BINDERY_LIBRARY_DIR`/`BINDERY_AUDIOBOOK_DIR` are honoured (`/media/Books`, `/media/Audiobooks`) and import mode is `hardlink` (or `copy` if hardlink is unavailable across the mount — verify with a real import).
+- [ ] 4.8 (ebook leg PASSED 2026-12-14: downloaded from Knaben via Prowlarr, hardlinked into /media/Books; audiobook leg blocked: no audiobook releases on the configured indexers) End-to-end smoke test: follow a book (or add by search), let it download → verify file lands under `/media/Books/...`, appears in Bindery as imported, appears in Calibre (Bridge delivered it), and that nothing was written to `/media/eBooks` directly by Bindery. Confirm an audiobook follows the same path into `/media/Audiobooks` and does **not** appear in Calibre.
 
 ## 5. Optional follow-ups
 
