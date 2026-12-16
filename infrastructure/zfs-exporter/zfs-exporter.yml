@@ -35,7 +35,7 @@ spec:
       initContainers:
         # drop the exporter binary on the host so the main container can run it in the host mount namespace
         - name: install
-          image: alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1
+          image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
           command:
             - sh
             - -ec
@@ -50,7 +50,7 @@ spec:
               name: bin
       containers:
         - name: app
-          image: alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1
+          image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
           command:
             - nsenter
             - --target=1
