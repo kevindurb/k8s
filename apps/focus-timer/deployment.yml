@@ -22,7 +22,7 @@ spec:
             claimName: data
       containers:
         - name: app
-          image: ghcr.io/kevindurb/focus-timer:main@sha256:9ed486d105ecc557c6e8d92507103a48e1cfefc243fc5245f9ae5fe5a3e94fc9
+          image: ghcr.io/kevindurb/focus-timer:main@sha256:4f05f18b9adcc53c58cc0a7dae661cec17c3cd09cbc82e4c9e0f6e327e963e83
           env:
             - name: TZ
               value: America/Denver
