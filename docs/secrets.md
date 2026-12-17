@@ -118,6 +118,7 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | `forgejo/forgejo-oidc/secret` | Pocket ID client | Forgejo Helm values / `forgejo-oidc` Secret | Complete a Forgejo OIDC login; preserve `forgejo-oidc/key`. |
 | `semaphore/semaphore-secret/SEMAPHORE_OIDC_PROVIDERS` | Pocket ID clients, structured JSON | Semaphore Deployment | Update only the affected provider's secret, preserve valid JSON/client IDs, restart, and complete an OIDC login. Do not regenerate the entire JSON blindly. |
 | `bindery/bindery-oidc/BINDERY_OIDC_POCKETID_CLIENT_SECRET` | Pocket ID client `bindery` | Bindery Deployment, env var via `BitwardenSecret` (`bindery-oidc`) | Complete an OIDC login via Pocket ID; preserve the client ID. Env var is issuer-bound via `BINDERY_OIDC_POCKETID_ISSUER`. |
+| `focus-timer/focus-timer-secrets/OIDC_CLIENT_SECRET` | Pocket ID client `Focus Timer` (`b8dc944d-5221-49f4-ada5-6399019f07a9`) | Focus Timer Deployment, `envFrom` (`focus-timer-secrets`) | Issue a replacement client secret in Pocket ID, update BSM, restart the pod, and complete a login; preserve `OIDC_CLIENT_ID`. The client is group-restricted to `members`. |
 
 ### Application signing, API, and administrative credentials
 
@@ -133,6 +134,9 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | `semaphore/semaphore-secret/SEMAPHORE_ADMIN_PASSWORD` | Semaphore account | Semaphore admin login | Change the existing user through Semaphore, then update BSM. The environment password is bootstrap-only; verify a real login. |
 | `pocket-id/pocket-id-secret/ENCRYPTION_KEY` | Pocket ID persistent encryption key | Pocket ID data | **Preserve.** No supported re-encryption procedure is documented; losing or changing it can make encrypted data unreadable. |
 | `semaphore/semaphore-secret/SEMAPHORE_ACCESS_KEY_ENCRYPTION` | Semaphore persistent encryption key | Semaphore stored access keys | **Preserve.** No supported re-encryption procedure is documented. |
+| `focus-timer/focus-timer-secrets/SESSION_SECRET` | Locally generated HMAC key (48 bytes) | Focus Timer Deployment, `envFrom` | Rotating logs every signed-in device out. Generate a replacement, update BSM, restart, and verify a fresh login. |
+| `focus-timer/focus-timer-secrets/TOKEN_ENCRYPTION_KEY` | Locally generated AES-256-GCM key (`openssl rand -base64 32`) | Focus Timer Deployment, `envFrom` | **Preserve.** It decrypts stored Todoist tokens; a replacement makes every connected account unreadable until users reconnect Todoist. |
+| `focus-timer/focus-timer-secrets/VAPID_PRIVATE_KEY` | Locally generated VAPID P-256 pair (`go run ./cmd/vapidgen`) | Focus Timer Deployment, `envFrom` | Rotate `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` together, restart, then re-subscribe every device; old subscriptions are rejected. |
 
 ### Databases
 

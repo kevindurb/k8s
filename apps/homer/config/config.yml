@@ -88,6 +88,10 @@ services:
         url: https://consignment.beaver-cloud.ts.net
         icon: fas fa-boxes-stacked
 
+      - name: Focus Timer
+        url: https://focus-timer.beaver-cloud.ts.net
+        icon: fas fa-hourglass-half
+
       - name: Minecraft
         subtitle: minecraft.beaver-cloud.ts.net:25565
         icon: fas fa-cube
