@@ -21,7 +21,7 @@ spec:
             claimName: data
       containers:
         - name: app
-          image: ghcr.io/afk-sapien/pokesim:0.7.11@sha256:465af06b237eb3940d577f436e30bc61507af2edd36a9a800c2ee154ec80d0c5
+          image: ghcr.io/afk-sapien/pokesim:0.7.13@sha256:670c8242b2e49d8b0528fe1e33eaeb4dd9e27f56ec16c0ff7c3805e5eac78154
           command:
             - python
             - -m
