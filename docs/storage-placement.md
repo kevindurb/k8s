@@ -295,7 +295,6 @@ label.
 | omada | 10Gi / 2.0 — hostNetwork |
 | syncthing | 100Gi / 0.8 + `syncthing-nas-media` — hostNetwork |
 | scrypted | 10Gi / 0.1 — hostNetwork |
-| donetick | 5Gi / ~0 |
 | mealie | 10Gi / ~0 |
 
 ≈ **4 GiB**. Sparse on purpose: the node is defined by the dongle, and everything
@@ -309,6 +308,7 @@ else here is one functional group.
 | alertmanager / gatus | 1G each / ~0 |
 | rakazo (api, worker, web, postgres) | data 30Gi / ~0, database 20Gi / 0.1, web-assets 2Gi / 0.05 |
 | browser (retired; dormant `browser-data` profile) | 5Gi / 0.5 retained |
+| donetick (retired; dormant PV `pvc-173c4f38-826a-453e-b79c-2ad374f21ed6`) | 5Gi / ~0 released |
 | radarr / sonarr | 10G each / 0.8 & 0.2 + `*-nas-media` |
 | qbittorrent | config 10Gi, ts-state 1Gi + `qbittorrent-nas-media` (app at 0 replicas) |
 | f1timing / pokesim | 30Gi / 1.7, 10Gi / 0.9 |
@@ -320,7 +320,11 @@ else here is one functional group.
 
 ≈ **7 GiB**, including the dormant 0.5 GiB browser profile measured above. The browser app is
 retired; its `browser-data` claim is intentionally retained without a workload and is not an active
-placement responsibility. Do not delete it without a separate data-cleanup decision. `rakazo` is
+placement responsibility. Do not delete it without a separate data-cleanup decision. The donetick
+app is also retired; its claim's PV `pvc-173c4f38-826a-453e-b79c-2ad374f21ed6` (`Retain`, zvol on
+drone-03) holds the only copy of the donetick database and is expected to remain `Released` after
+the claim is deleted. Do not delete the PV or zvol until a separate data-cleanup decision is made.
+`rakazo` is
 already pinned to `drone-03` in git (`apps/rakazo/{workloads,bootstrap,migrate}.yml`), which makes
 it the natural first canary: pinned, small, and a database to prove real recovery.
 

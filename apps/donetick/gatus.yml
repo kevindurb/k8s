@@ -1,7 +1,0 @@
----
-endpoints:
-  - name: donetick
-    group: apps
-    url: http://donetick-app-service.donetick/api/v1/health
-    conditions:
-      - '[STATUS] == 200'
