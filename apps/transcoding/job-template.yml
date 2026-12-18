@@ -19,7 +19,7 @@ spec:
           persistentVolumeClaim: {claimName: nas-media}
       containers:
         - name: handbrake
-          image: ghcr.io/kevindurb/handbrake-cli:latest@sha256:38bf49c48b96959f6dffc8727660eaf8d7eb99471bd9af43bcd532dd088690be
+          image: ghcr.io/kevindurb/handbrake-cli:latest@sha256:35df498f74216a927b8417c0fcc8ff2cf8f1e3a352afc2ab1659d1661dac81df
           command: ["sh", "-c"]
           args: ["PLACEHOLDER"]
           volumeMounts:
