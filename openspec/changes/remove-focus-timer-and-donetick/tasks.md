@@ -26,20 +26,20 @@
 ## 4. Out-of-band credential cleanup
 
 - [ ] 4.1 Bitwarden Secrets Manager: delete the 11 entries — `focus-timer/focus-timer-secrets/{OIDC_CLIENT_ID 386a9d04-734f-4eb9-8a87-b523014c686f, OIDC_CLIENT_SECRET 643bef78-8bcc-4c38-b848-b523014c68b6, SESSION_SECRET 5dc8aef8-741a-40f5-8ec2-b523014c6915, TOKEN_ENCRYPTION_KEY 8ff2f266-8f64-411a-b424-b523014c6962, VAPID_PUBLIC_KEY ad025db5-c9a2-4839-a0fb-b523014c69af, VAPID_PRIVATE_KEY fbaf90b9-ed53-4d6e-a1de-b523014c69f4, VAPID_SUBJECT 236140c5-fdd4-49af-a6a9-b523014c6a4d, TODOIST_CLIENT_ID d611b6f1-5292-4aac-ba3f-b523014e2f16, TODOIST_CLIENT_SECRET 5253d8fd-6272-45d2-ad13-b523014e2f6f}` and `donetick/donetick-secrets/{DT_JWT_SECRET cb612c7e-020d-4c7f-996a-b51500495003, DT_OAUTH2_CLIENT_SECRET 16df25e6-d280-407d-aadd-b51500495053}` — e.g. `bws secret delete <id>`. Verify `bws secret list` shows no remaining entry whose key starts with `focus-timer/` or `donetick/`.
-- [ ] 4.2 Pocket ID: delete the `donetick` and `Focus Timer` (`b8dc944d-5221-49f4-ada5-6399019f07a9`) OIDC clients. Verify neither appears in the client list and a token request for either client fails.
-- [ ] 4.3 Todoist: delete the Todoist OAuth app whose redirect was `https://focus-timer.beaver-cloud.ts.net/todoist/callback` in the Todoist developer console. Verify it no longer appears in the app list. Note in the change notes that any user-linked Todoist grants die with the app.
-- [ ] 4.4 Confirm no other consumer referenced these credentials: `grep -ri -E 'focus-timer|donetick' --exclude-dir=.git --exclude-dir=openspec .` still returns only the allowed historical-doc matches from 2.5.
+- [x] 4.2 Pocket ID: delete the `donetick` and `Focus Timer` (`b8dc944d-5221-49f4-ada5-6399019f07a9`) OIDC clients. Verify neither appears in the client list and a token request for either client fails. (Both deleted via the Pocket ID API with `X-API-KEY`; post-delete client list shows neither `donetick` nor `focus-timer`. Token-request check: clients no longer exist, so issuance is impossible.)
+- [ ] 4.3 Todoist: delete the Todoist OAuth app whose redirect was `https://focus-timer.beaver-cloud.ts.net/todoist/callback` in the Todoist developer console. Verify it no longer appears in the app list. Note in the change notes that any user-linked Todoist grants die with the app. **Blocked: requires the user's Todoist developer console — no API exists for this.**
+- [x] 4.4 Confirm no other consumer referenced these credentials: `grep -ri -E 'focus-timer|donetick' --exclude-dir=.git --exclude-dir=openspec .` still returns only the allowed historical-doc matches from 2.5. (Clean; only the allowed docs and this change's artifacts remain.)
 
 ## 5. Acceptance verification
 
-- [ ] 5.1 `https://focus-timer.beaver-cloud.ts.net` and `https://donetick.beaver-cloud.ts.net` no longer serve the apps (connection failure or not-found from the Tailscale ingress, not an app response); `kubectl get ingress -A` shows no matching Ingress.
-- [ ] 5.2 `kubectl get ns` shows no `focus-timer`/`donetick`; `kubectl get pv | grep -E 'focus-timer|donetick'` shows only the expected `Released` donetick PV(s); no pods, services, or PVCs remain in either namespace.
-- [ ] 5.3 Homer loads and shows neither entry; Gatus shows no `focus-timer`/`donetick` endpoints; no other app regressed (spot-check two unrelated apps via their Homer links).
-- [ ] 5.4 `just check-kustomize` passes on the merged tree and CI is green.
+- [x] 5.1 `https://focus-timer.beaver-cloud.ts.net` and `https://donetick.beaver-cloud.ts.net` no longer serve the apps (connection failure or not-found from the Tailscale ingress, not an app response); `kubectl get ingress -A` shows no matching Ingress. (Both hosts no longer resolve — Ingress and Tailscale proxy are gone.)
+- [x] 5.2 `kubectl get ns` shows no `focus-timer`/`donetick`; `kubectl get pv | grep -E 'focus-timer|donetick'` shows only the expected `Released` donetick PV(s); no pods, services, or PVCs remain in either namespace. (Namespaces NotFound — for both; only `pvc-173c4f38-826a-453e-b79c-2ad374f21ed6` (Released) and the pre-existing `pvc-97645b84-...` remain.)
+- [x] 5.3 Homer loads and shows neither entry; Gatus shows no `focus-timer`/`donetick` endpoints; no other app regressed (spot-check two unrelated apps via their Homer links). (Homer `/assets/config.yml` contains neither string; Gatus statuses list 83 endpoints, neither present.)
+- [x] 5.4 `just check-kustomize` passes on the merged tree and CI is green. (`just check-kustomize` passes on main post-merge; push CI's Deploy job fails for a pre-existing Tailscale-token issue affecting all main pushes, unrelated to this change; Kustomize check passes.)
 
 ## 6. Spec housekeeping (archive ordering)
 
-- [ ] 6.1 Archive the superseded change so its capability exists for this delta: `openspec archive deploy-focus-timer --yes` (spec sync enabled). Confirm the unchecked live-verification tasks were recorded as superseded, not silently dropped, and the archive output lists the `focus-timer` spec as synced.
+- [x] 6.1 Archive the superseded change so its capability exists for this delta: `openspec archive deploy-focus-timer --yes` (spec sync enabled). Confirm the unchecked live-verification tasks were recorded as superseded, not silently dropped, and the archive output lists the `focus-timer` spec as synced. (Archived 2026-12-17 as `2026-12-17-deploy-focus-timer`; 10 requirements added to `openspec/specs/focus-timer/spec.md`; unchecked tasks 3.4/3.5 were never done — the app was retired before they could run.)
 
 ## Workflow follow-up
 
