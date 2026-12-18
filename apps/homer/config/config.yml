@@ -44,10 +44,6 @@ services:
         url: https://linkding.beaver-cloud.ts.net
         icon: fas fa-bookmark
 
-      - name: Donetick
-        url: https://donetick.beaver-cloud.ts.net
-        icon: fas fa-list-check
-
       - name: SearXNG
         url: https://searxng.beaver-cloud.ts.net
         icon: fas fa-search
@@ -87,10 +83,6 @@ services:
       - name: Consignment
         url: https://consignment.beaver-cloud.ts.net
         icon: fas fa-boxes-stacked
-
-      - name: Focus Timer
-        url: https://focus-timer.beaver-cloud.ts.net
-        icon: fas fa-hourglass-half
 
       - name: Minecraft
         subtitle: minecraft.beaver-cloud.ts.net:25565
