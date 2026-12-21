@@ -37,6 +37,10 @@ spec:
           env:
             - name: TZ
               value: America/Denver
+            # ABS 3.x defaults ROUTER_BASE_PATH to /audiobookshelf; serve at
+            # the root path to match the Ingress and Gatus check.
+            - name: ROUTER_BASE_PATH
+              value: "/"
           envFrom: []
           volumeMounts:
             - name: books

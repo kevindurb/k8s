@@ -13,6 +13,19 @@ components:
   - ../../components/app-pod-hardening
   - ../../components/app-tmp-dirs
 
+# audiobookshelf 3.0 rewrites /app/client-react/.next on every server start
+# (base-path snapshot + rewrite of the Next build), so the container rootfs
+# cannot be read-only. The image ships .next world-writable for this. Drop
+# only that field from the shared hardening; keep non-root, no priv-esc, and
+# dropped capabilities.
+patches:
+  - patch: |-
+      - op: remove
+        path: /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem
+    target:
+      kind: Deployment
+      labelSelector: app.kubernetes.io/component=app
+
 configMapGenerator:
   - name: gatus
     options:
