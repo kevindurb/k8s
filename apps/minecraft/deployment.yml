@@ -21,7 +21,7 @@ spec:
             claimName: data
       containers:
         - name: app
-          image: docker.io/itzg/minecraft-server:java25@sha256:1390e5934dea928c23b3bc3b1ceaf90ae5da07539be22305fbdc0d089897a245
+          image: docker.io/itzg/minecraft-server:java25@sha256:06d2c0ddc78316af3206faa0fc27f5acddcc3ab7ee38be2f6db62558b731455d
           env:
             - name: TZ
               value: America/Denver
