@@ -23,7 +23,7 @@ spec:
           emptyDir: {}
       containers:
         - name: app
-          image: docker.io/searxng/searxng:latest@sha256:56b2e6d3c3d1ba7dc91d85404a84fadf9138e7ccb88bdd55571f2840390354e6
+          image: docker.io/searxng/searxng:latest@sha256:0ec4fa73701ebc522f00a0158e35effe05784d5e2195a000809bf18bc3d77b1a
           env:
             - name: TZ
               value: America/Denver
