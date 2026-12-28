@@ -1,3 +1,5 @@
+> **Superseded (2026-12-28):** this change was archived with `--skip-specs` because the app was removed by the `remove-unused-apps` change before its remaining tasks were completed. Do not re-apply or re-archive.
+
 # Proposal
 
 ## Why
