@@ -26,7 +26,7 @@ spec:
             claimName: volume
       containers:
         - name: radarr
-          image: ghcr.io/home-operations/radarr:6.4.4@sha256:1902ad2c08e9bac276ff9a1429af2eaa2f3c635a51f138f1b3eb734995171537
+          image: ghcr.io/home-operations/radarr:7.2.0@sha256:fdb20f9fc00c36a098ba237c1d21e296e1234c8754ce07d828be164d19040b45
           env:
             - name: TZ
               value: America/Denver
