@@ -7,7 +7,7 @@ Inventory reconciled on 2026-12-03 against rendered Kustomize output and live na
 - The current inventory is **23 Secrets containing 40 values across 20 namespaces**. Every rendered target exists live with the expected name and complete key set, and every target is currently owned by a SealedSecret.
 - The original 24-Secret/41-value design inventory also listed `tsgit/tsgit-auth` (`TS_AUTHKEY`). The tsgit namespace, manifest, live SealedSecret, and native Secret were removed by `remove-tsgit-tekton`, so this is a retired entry rather than a migration target.
 - No byte-identical values are shared between different native Secrets.
-- `ci-runner/ci-runner-cloudinit` contains the same Tailscale auth key twice: once as `tailscale-authkey` and once embedded in `userData`. Both copies must be migrated and rotated together; synchronizing the Secret does not rerun cloud-init or reconfigure an existing VM.
+- The forgejo-related entries (`forgejo/forgejo-oidc`, `forgejo/forgejo-admin`, `ci-runner/ci-runner-cloudinit`) were removed from the inventory and from BSM on 2026-12-28 when forgejo was decommissioned; see the `remove-forgejo` change.
 - `tailscale/operator-oauth` `client_id` and `client_secret` remain separate credentials and require separate BSM mappings.
 
 ### BSM layout and limits
@@ -29,7 +29,7 @@ The target-recovery test deleted the managed native Secret; `sm-operator` recrea
 
 This rollback sequence is documented but unexercised; preserve the current native Secret and take the same digest check before attempting it.
 
-Bitwarden's current Secrets Manager create/update API limits the encrypted value field to 35,000 characters (`EncryptedStringLength(35000)` in `SecretCreateRequestModel` and `SecretUpdateRequestModel`). The three values called out for size review are valid UTF-8 and far below that encrypted-field budget even after encoding/encryption overhead: `ci-runner/ci-runner-cloudinit:userData` is 1,190 bytes, `nut/nut-upsd-users:upsd.users` is 51 bytes, and `semaphore/semaphore-secret:SEMAPHORE_OIDC_PROVIDERS` is 386 bytes. These measurements contain no secret material.
+Bitwarden's current Secrets Manager create/update API limits the encrypted value field to 35,000 characters (`EncryptedStringLength(35000)` in `SecretCreateRequestModel` and `SecretUpdateRequestModel`). The three values called out for size review are valid UTF-8 and far below that encrypted-field budget even after encoding/encryption overhead: `nut/nut-upsd-users:upsd.users` is 51 bytes and `semaphore/semaphore-secret:SEMAPHORE_OIDC_PROVIDERS` is 386 bytes. These measurements contain no secret material.
 
 ### Token bootstrap and rotation
 
@@ -114,7 +114,6 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | `miniflux/miniflux-oidc/OAUTH2_CLIENT_SECRET` | Pocket ID client | Miniflux Deployment, `envFrom` | Complete an OAuth login; preserve `OAUTH2_CLIENT_ID` and redirect URL. |
 | `romm/romm-secret/OIDC_CLIENT_SECRET` | Pocket ID client | RomM Deployment, secret key ref | Complete an OIDC login; preserve `OIDC_CLIENT_ID`, metadata URL, and redirect URI. |
 | `grafana/grafana-secrets/GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` | Pocket ID client | Grafana Deployment, `envFrom` | Complete a Grafana OAuth login after restart; preserve the client ID. |
-| `forgejo/forgejo-oidc/secret` | Pocket ID client | Forgejo Helm values / `forgejo-oidc` Secret | Complete a Forgejo OIDC login; preserve `forgejo-oidc/key`. |
 
 ### Application signing, API, and administrative credentials
 
@@ -123,7 +122,6 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | `romm/romm-secret/ROMM_AUTH_SECRET_KEY` | Locally generated HS256 signing key | RomM Deployment | Rotating invalidates every session and outstanding invite link, and channel configurations sealed with a key derived from it require their URLs/secrets to be re-entered. Update BSM, restart, verify login, and restore channel configuration before discarding the old key. |
 | `pocket-id/pocket-id-secret/STATIC_API_KEY` | Pocket ID API key | Out-of-band Pocket ID management scripts | Issue a replacement in Pocket ID, update BSM and every script/consumer, verify a read-only API call, then revoke the old key. |
 | `grafana/grafana-secrets/GF_SECURITY_ADMIN_PASSWORD` | Grafana account | Grafana admin login | Change the existing account through Grafana, then update BSM; the environment variable is bootstrap-only. Verify an authenticated API/login before discarding the old password. |
-| `forgejo/forgejo-admin/password` | Forgejo break-glass account | Forgejo admin login | Change the actual account with Forgejo's admin CLI/UI, then update BSM. Verify login. Preserve `username` unless intentionally renaming the account. |
 | `pocket-id/pocket-id-secret/ENCRYPTION_KEY` | Pocket ID persistent encryption key | Pocket ID data | **Preserve.** No supported re-encryption procedure is documented; losing or changing it can make encrypted data unreadable. |
 
 ### Databases
@@ -150,7 +148,6 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | Credential | Issuer | Consumers | Verification / old credential |
 |---|---|---|---|
 | `qbittorrent/qbittorrent-ts-auth-key/TS_AUTHKEY` | Tailscale auth key | qBittorrent Tailscale container | Existing node state is unaffected until the container registers again. Replace with a key carrying the required tag, update BSM, and verify a deliberate future registration before revoking the old key. |
-| `ci-runner/ci-runner-cloudinit/tailscale-authkey` | Tailscale auth key | cloud-init plus the copy embedded in `userData` | Never rotate only one copy. Create a replacement key and runner material, update both BSM entries, recreate the VM deliberately, verify its tailnet node and Forgejo runner registration, remove stale registrations, then revoke old credentials. |
 | `tailscale/operator-oauth/client_secret` | Tailscale OAuth client | Tailscale operator and all proxies | Rotate last with identical scopes/tags. Preserve `client_id`, update BSM, restart the operator, verify ingress/egress and proxy reconciliation, then revoke the old client secret. |
 
 ### Persistent-key exceptions
