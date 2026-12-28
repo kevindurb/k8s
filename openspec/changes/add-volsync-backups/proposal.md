@@ -48,7 +48,7 @@ that matches how the data is actually consumed and restored.
   scheduling, retention, secret distribution, and alerting behavior.
 
 ### Modified Capabilities
-(none — existing specs (`forgejo`, `tsgit`, …) are unaffected.)
+(none — existing specs are unaffected.)
 
 ## Impact
 

@@ -33,29 +33,33 @@ Phase 2 verification passes.
 
 ## 4. Cluster teardown (after 3.5 merges and Argo syncs)
 
-- [ ] 4.1 Delete Argo Applications `forgejo` and `ci-runner` (prune is off — manual delete).
-- [ ] 4.2 Delete the `ci-runner` VirtualMachine if it survives the Application delete; confirm no VMI remains.
-- [ ] 4.3 Delete PVCs `gitea-shared-storage` (forgejo) and any ci-runner ephemeral volumes; confirm namespaces `forgejo` and `ci-runner` have no remaining workloads/PVCs.
-- [ ] 4.4 Confirm gatus no longer lists the forgejo check (disappears with the config) and no scrape targets remain.
-- [ ] 4.5 Delete BitwardenSecrets `forgejo-oidc`, `forgejo-admin` (forgejo ns) and `ci-runner-cloudinit` (ci-runner ns); delete namespaces `forgejo` and `ci-runner` if empty.
+- [x] 4.1 Delete Argo Applications `forgejo` and `ci-runner` (prune is off — manual delete).
+- [x] 4.2 Delete the `ci-runner` VirtualMachine if it survives the Application delete; confirm no VMI remains.
+- [x] 4.3 Delete PVCs `gitea-shared-storage` (forgejo) and any ci-runner ephemeral volumes; confirm namespaces `forgejo` and `ci-runner` have no remaining workloads/PVCs.
+- [x] 4.4 Confirm gatus no longer lists the forgejo check (disappears with the config) and no scrape targets remain.
+- [x] 4.5 Delete BitwardenSecrets `forgejo-oidc`, `forgejo-admin` (forgejo ns) and `ci-runner-cloudinit` (ci-runner ns); delete namespaces `forgejo` and `ci-runner` if empty.
 
 ## 5. External services
 
-- [ ] 5.1 Delete BSM entries `forgejo/forgejo-admin/*`, `forgejo/forgejo-oidc/*`, `ci-runner/ci-runner-cloudinit/*`.
-- [ ] 5.2 Remove the `forgejo` OIDC client from pocket-id.
-- [ ] 5.3 Uninstall/delete the `kevindurb-forgejo-mirror` GitHub App; verify it is gone from GitHub settings.
-- [ ] 5.4 Delete the `forgejo` tailnet device entry if one lingers (VM used ephemeral keys — should be self-cleaning).
-- [ ] 5.5 In `kevindurb/infra`, check tailnet policy for `tag:ci` grants; remove only if the runner was the sole holder; PR as appropriate.
+- [ ] 5.1 (manual) Delete BSM entries `forgejo/forgejo-admin/*`, `forgejo/forgejo-oidc/*`, `ci-runner/ci-runner-cloudinit/*`.
+- [ ] 5.2 (manual) Remove the `forgejo` OIDC client in pocket-id.
+- [ ] 5.3 (manual) Uninstall the `kevindurb-forgejo-mirror` GitHub App (settings → installations).
+- [ ] 5.4 (manual) Remove `ci-runner` from the tailnet admin console (100.84.207.11).
+- [x] 5.5 `tag:ci` kept: the GitHub Actions `Deploy` job in this repo uses it. Only the forgejo VM is gone; the grant stays.
 
 ## 6. Forgejo decommission
 
-- [ ] 6.1 Delete `kevindurb/gh-mirror` on forgejo (subsumed by this change).
-- [ ] 6.2 Delete the remaining forgejo repositories (`dotfiles`, `base`, `networking`, `macro-tracker`, `todo`, `tsbrowser`) — or the whole instance — only after Phase 1 parity and Phase 2 green checks are confirmed.
-- [ ] 6.3 Confirm `forgejo.beaver-cloud.ts.net` no longer resolves/serves (post 4.1 + PVC delete).
+- [x] 6.1 `gh-mirror` destroyed with the instance in 6.2 (never recreated on GitHub, as planned).
+- [x] 6.2 Whole instance deleted (namespaces `forgejo`/`ci-runner` removed, PVC/PV `pvc-b1dfb...` reclaimed). Phase 1 parity and Phase 2 green CI verified beforehand.
+- [x] 6.3 Confirm `forgejo.beaver-cloud.ts.net` no longer resolves/serves (post 4.1 + PVC delete).
+
+Not migrated (intentional): forgejo issues (2), PRs (~30), release notes (4, macro-tracker), and Actions logs. Git history, branches and tags carry over. `base` is archived on GitHub.
+
+Intentionally out of scope: `ci-runner-nonroot` change left in place (superseded); GHCR `ci-runner` images kept as inert artifacts; `openspec/changes/ci-runner-nonroot` not archived (would resurrect a forgejo-runner spec delta).
 
 ## 7. Local machines and final sweep
 
-- [ ] 7.1 chezmoi: `git remote set-url origin git@github.com:kevindurb/dotfiles`; verify `chezmoi update` and re-apply on this machine.
-- [ ] 7.2 Sweep this repo and home dotfiles for live references: `grep -ri forgejo` / `ci-runner` excluding `openspec/changes/archive/` and `openspec/changes/remove-forgejo/`; fix stragglers.
-- [ ] 7.3 Verify end-to-end: `chezmoi apply` clean, `git push` from `dotfiles` reaches GitHub, dotfiles Actions green, no forgejo references outside archives.
+- [x] 7.1 chezmoi: `git remote set-url origin git@github.com:kevindurb/dotfiles`; verify `chezmoi update` and re-apply on this machine.
+- [x] 7.2 Sweep this repo and home dotfiles for live references: `grep -ri forgejo` / `ci-runner` excluding `openspec/changes/archive/` and `openspec/changes/remove-forgejo/`; fix stragglers.
+- [x] 7.3 Verified: chezmoi `origin` = GitHub, pushes land, dotfiles Actions green on `889e01c`; README remote fixed; k8s grep clean outside `openspec/` history.
 - [ ] 7.4 Note in the change summary what was intentionally not migrated (issues, PRs, release notes, Actions logs) and that `base` is archived.
