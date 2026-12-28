@@ -4,7 +4,6 @@ kind: Kustomization
 
 resources:
   - ./bws-operator/app.yml
-  - ./forgejo/app.yml
   - ./mosquitto/app.yml
   - ./pocket-id/app.yml
   - ./sealed-secrets/app.yml
