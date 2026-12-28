@@ -3,8 +3,8 @@
 Status: **applied (2026-10-20)**. All four steps are live: the tailnet is tag- and group-scoped, the allow-all grant is gone. This document records the state before the work, the problems found, and what was done.
 
 > **Note (2026-11-05):** the policy file moved to `kevindurb/infra` (`tailnet/policy.hujson`, applied by Terraform). The paths, line numbers and workflow references below are the historical record of the work as it landed here; edit the policy in `infra` now.
-
-The policy file is managed by `kevindurb/infra` (`tailnet/policy.hujson`, Terraform `tailscale_acl`): PRs there run `terraform plan`, which validates the `tests` block, and merges apply under the `production` environment. There is no in-cluster controller; `infra` is the source of truth.
+>
+> **Update (2026-12-28):** `kevindurb/infra` was archived read-only and the policy is now applied directly in the Tailscale admin console. On 2026-12-28 the `tag:games` / `tag:funnel` / `group:game-players` entries (and their grant, autoApprover and test references) were removed there by hand, matching the reference diff prepared in `kevindurb/infra` branch `chore/remove-unused-games-funnel-tags`. The policy text below no longer matches the live policy.
 
 ## Update 2026-10-25: `tag:travel-router` may reach tsidp
 
