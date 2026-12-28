@@ -1,7 +1,0 @@
----
-endpoints:
-  - name: consignment-app
-    group: apps
-    url: http://consignment-app-app-service.consignment-app/healthz
-    conditions:
-      - '[STATUS] == 200'

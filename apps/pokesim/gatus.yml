@@ -1,9 +1,0 @@
----
-endpoints:
-  - name: pokesim
-    group: apps
-    url: http://pokesim-app-service.pokesim
-    headers:
-      Host: pokesim.beaver-cloud.ts.net
-    conditions:
-      - '[STATUS] == 200'

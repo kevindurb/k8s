@@ -5,10 +5,8 @@ kind: Kustomization
 resources:
   - ./project.yml
   - ./audiobookshelf/app.yml
-  - ./bindery/app.yml
   - ./calibre-web/app.yml
   - ./calibre/app.yml
-  - ./consignment-app/app.yml
   - ./dufs/app.yml
   - ./golink/app.yml
   - ./home-assistant/app.yml
@@ -30,12 +28,6 @@ resources:
   - ./syncthing/app.yml
   - ./template/app.yml
   - ./transcoding/app.yml
-  - ./searxng/app.yml
-  - ./minecraft/app.yml
-  - ./pokesim/app.yml
-  - ./f1timing/app.yml
-  - ./music-assistant/app.yml
   - ./prowlarr/app.yml
   - ./seerr/app.yml
   - ./bazarr/app.yml
-  - ./macro-tracker/app.yml

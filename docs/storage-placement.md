@@ -275,13 +275,11 @@ Live data measured 2026-11-19 (`usedbydataset`, so snapshot history is excluded)
 | romm-mariadb | 5Gi / 0.4 |
 | romm-redis | 5Gi / **4.4 — 88 % full**, plus 62 GiB of sanoid snapshots on it |
 | navidrome | 5Gi / 0.4 + `navidrome-nas-media` |
-| music-assistant | 10Gi / ~0 + `music-assistant-nas-media` (hostNetwork) |
 | calibre / calibre-web | 1Gi each / ~0 + `*-nas-media` |
 | kiwix, dufs | NAS only |
 | pocket-id | 1Gi / ~0 |
 
-≈ **31 GiB** of local data plus 318 GiB of photos on the NAS (music-assistant's 10Gi claim
-is empty at first boot and holds the server database and analysis cache). Pinned with
+≈ **31 GiB** of local data plus 318 GiB of photos on the NAS. Pinned with
 `storage-home-drone-01`; `jellyfin` also keeps its `media/gpu=amd-vega` capability
 label.
 
@@ -311,14 +309,15 @@ else here is one functional group.
 | donetick (retired; dormant PV `pvc-173c4f38-826a-453e-b79c-2ad374f21ed6`) | 5Gi / ~0 released |
 | radarr / sonarr | 10G each / 0.8 & 0.2 + `*-nas-media` |
 | qbittorrent | config 10Gi, ts-state 1Gi + `qbittorrent-nas-media` (app at 0 replicas) |
-| f1timing / pokesim | 30Gi / 1.7, 10Gi / 0.9 |
-| minecraft | 10Gi / 0.7 |
-| semaphore | 5Gi / 4.9 MiB |
 | miniflux | 1Gi / 126 MiB (postgres) |
-| linkding, golink, consignment-app | <0.1 total |
-| macro-tracker | 1Gi / ~0 (new SQLite database) |
+| linkding, golink | <0.1 total |
 
-≈ **7 GiB**, including the dormant 0.5 GiB browser profile measured above. The browser app is
+≈ **4 GiB**, including the dormant 0.5 GiB browser profile measured above. 2026-12-28:
+`f1timing-data` (30Gi), `minecraft-data` (10Gi), `pokesim-data` (10Gi), `semaphore-data`
+(5Gi), `macro-tracker-data` (1Gi), `consignment-app-data` (1Gi) and `music-assistant-data`
+(10Gi) were destroyed with their apps; `bindery-config` (2Gi) likewise. The static NFS PVs
+for `music-assistant`/`bindery` were released without touching `/media`.
+ The browser app is
 retired; its `browser-data` claim is intentionally retained without a workload and is not an active
 placement responsibility. Do not delete it without a separate data-cleanup decision. The donetick
 app is also retired; its claim's PV `pvc-173c4f38-826a-453e-b79c-2ad374f21ed6` (`Retain`, zvol on

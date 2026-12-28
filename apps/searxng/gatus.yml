@@ -1,7 +1,0 @@
----
-endpoints:
-  - name: searxng
-    group: apps
-    url: http://searxng-app-service.searxng
-    conditions:
-      - '[STATUS] == 200'

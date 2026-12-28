@@ -42,7 +42,7 @@ Measured from the live cluster, from `gatus.yml`/`kustomization.yml`, and from t
 
 | Source | Destination | Container port | Why |
 | --- | --- | --- | --- |
-| namespace `tailscale` (`ingress-proxy-group-*`, `ts-consignment-app-funnel-ingress-*`, `ts-minecraft-app-service-*`) | every app pod | Service port | all tailnet, Funnel and `loadBalancerClass: tailscale` access |
+| namespace `tailscale` (`ingress-proxy-group-*`) | every app pod | Service port | all tailnet and `loadBalancerClass: tailscale` access |
 | namespace `gatus` | `<app>-app-service.<ns>` | http | in-cluster health checks (`gatus.yml` uses ClusterIP DNS, not tailnet names) |
 | app pod | its own datastore in the same namespace | 5432 / 6379 | immich, miniflux, linkding |
 | `zigbee2mqtt` | `mosquitto` | 1883 | `mosquitto-app-service.mosquitto:1883` |
@@ -53,10 +53,9 @@ Measured from the live cluster, from `gatus.yml`/`kustomization.yml`, and from t
 | `miniflux` | `linkding` | 9090 | "save to linkding", configured in the miniflux database |
 | every OIDC app | `tailscale/ts-idp-swkld` via the `idp` ExternalName | 443 | token/userinfo back-channel through `oidc-egress` |
 | `mealie` | `tailscale/ts-ai-*` via the `ai` ExternalName | 443 | recipe AI providers, configured in the app; leaves as `tag:k8s-ai` through `ai-egress` |
-| `macro-tracker` | `mealie` | 80 | shared read-only recipe and meal-plan metadata via `MEALIE_BASE_URL` |
 | `prometheus` | kubelet/cadvisor on node IPs, apiserver, exporters | 10250 / 443 / 9100+ | metrics |
-| `argocd`, `gatus`, `semaphore`, `healthchecks` | `kubernetes.default.svc` | 443 | API access |
-| workloads that leave the cluster | internet | various | qbittorrent, syncthing, searxng, indexers, HA cloud, Immich push, Minecraft |
+| `argocd`, `gatus`, `healthchecks` | `kubernetes.default.svc` | 443 | API access |
+| workloads that leave the cluster | internet | various | qbittorrent, syncthing, indexers, HA cloud, Immich push |
 
 Two consequences worth stating up front:
 
@@ -211,9 +210,9 @@ Egress stays open until phase 4. When it lands, the high-value namespaces (`immi
 - UDP/TCP 53 to `kube-system` (CoreDNS),
 - TCP 443 to `tailscale` (the OIDC egress proxies),
 - same-namespace,
-- TCP 443 to the apiserver for components that use a ServiceAccount (`argocd`, `gatus`, `prometheus`, `semaphore`).
+- TCP 443 to the apiserver for components that use a ServiceAccount (`argocd`, `gatus`, `prometheus`).
 
-Application namespaces with a genuine internet dependency are **not** in phase 4. Enumerating CDN endpoints for searxng or trackers for qbittorrent has poor cost/benefit, and the datastores are the prize.
+Application namespaces with a genuine internet dependency are **not** in phase 4. Enumerating CDN endpoints for searxng (since retired) or trackers for qbittorrent has poor cost/benefit, and the datastores are the prize.
 
 ## Rollout
 

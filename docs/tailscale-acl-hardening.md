@@ -201,6 +201,8 @@ The only autogroups left are ones with no group equivalent: `autogroup:self` ("t
 | `tag:k8s-oidc` | `oidc-egress` ProxyGroup pods: the in-cluster identity for calls to tsidp |
 | `tag:k8s-ai` | `ai-egress` ProxyGroup pods: the in-cluster identity for calls to the Aperture gateway |
 | `tag:bastion` | the jump host: admins get in through check mode, and it can SSH out to the nodes, both routers and the travel lab on 22 |
+
+> 2026-12-28: `minecraft`, `pokesim`, `searxng`, `semaphore`, `f1timing` and `consignment-app` were removed from the cluster (change `remove-unused-apps`). The table above is the audit-time state; `tag:games`, `tag:funnel` and the removed members of `tag:apps`/`tag:infra` are no longer carried by any device and should be pruned from `policy.hujson` in `kevindurb/infra`.
 | `tag:travel-lab` | the standalone travel lab's devices and the Tailscale Services they publish (self-approved; no tsidp, no cluster access) |
 | `tag:bastion` | the jump host: admins get in through check mode, and it can SSH out to the nodes, both routers and the travel lab on 22 |
 
@@ -335,7 +337,7 @@ Nobody but admins reaches `tag:infra`, `tag:monitoring`, `tag:bridges`, `tag:bas
 
 ### nodeAttrs / ssh / autoApprovers
 
-- Funnel only for `tag:funnel`; consignment-app is deliberately public, nothing else is.
+- Funnel only for `tag:funnel`; consignment-app is deliberately public, nothing else is. (superseded 2026-12-28: the consignment-app Funnel was removed with the app; nothing is public anymore)
 - Drive share/access and Mullvad only for `group:admins`, plus `drive:share` for `tag:travel-lab` so the lab can publish the USB-attached NVMe mounted at `/mnt/storage` (share `storage`); admins can read/write that share, the lab still cannot access other shares. The `autogroup:admin -> autogroup:tagged` and `tag:travel-router -> *` Drive grants are dropped.
 - `cache-network-maps` for `*`.
 - SSH: `group:admins` -> `tag:k8s-node`, `tag:router`, `tag:travel-router`, `tag:travel-lab`, `tag:bastion`, and their own devices. All are `accept` except the bastion, which is `check` (12h default; custom `checkPeriod` needs a premium plan). `tag:bastion` itself is also a source: tcp:22 to the nodes, both routers and the travel lab, as an `accept` rule - Tailscale rejects check mode for tagged sources, so the re-authentication happens on entry to the bastion. The blanket "admins -> all tagged devices" rule is removed, which ends SSH to `tag:golink` and `tag:tsidp` (neither advertises SSH).
@@ -466,6 +468,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://jellyfin.beaver-cloud.ts.net
 ## Open decisions
 
 1. ~~Is `consignment-app` intentionally public?~~ **Decided:** yes, it stays public. Keep `tailscale.com/funnel: 'true'` and `tag:funnel`; no other tag gets the funnel attribute.
+   Superseded 2026-12-28: the app is removed; the funnel attribute and `tag:funnel` are unused.
 2. ~~Should `tag:work` / `tag:personal` devices reach `tag:apps` / `tag:media` / `tag:home`?~~ **Decided:** keep the tags in `tagOwners` for now, but they are unused and get no grants - they stay locked out.
 3. ~~Is `extraClaims.isAdmin` consumed by any app outside this repo?~~ **Decided:** nothing consumes it. It stays confined to the `group:admins` tsidp cap (harmless if unused) and is not granted to anyone else.
 4. ~~Does any host-networked pod call a tailnet device?~~ **Decided:** no known calls, accept the risk. Home Assistant's config lives in a PVC, so if an integration silently points at a `*.ts.net` name it will only show up after lockdown; add a narrow `tag:k8s-node` grant or egress Service for that one target if so.

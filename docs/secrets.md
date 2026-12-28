@@ -115,22 +115,16 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 | `romm/romm-secret/OIDC_CLIENT_SECRET` | Pocket ID client | RomM Deployment, secret key ref | Complete an OIDC login; preserve `OIDC_CLIENT_ID`, metadata URL, and redirect URI. |
 | `grafana/grafana-secrets/GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` | Pocket ID client | Grafana Deployment, `envFrom` | Complete a Grafana OAuth login after restart; preserve the client ID. |
 | `forgejo/forgejo-oidc/secret` | Pocket ID client | Forgejo Helm values / `forgejo-oidc` Secret | Complete a Forgejo OIDC login; preserve `forgejo-oidc/key`. |
-| `semaphore/semaphore-secret/SEMAPHORE_OIDC_PROVIDERS` | Pocket ID clients, structured JSON | Semaphore Deployment | Update only the affected provider's secret, preserve valid JSON/client IDs, restart, and complete an OIDC login. Do not regenerate the entire JSON blindly. |
-| `bindery/bindery-oidc/BINDERY_OIDC_POCKETID_CLIENT_SECRET` | Pocket ID client `bindery` | Bindery Deployment, env var via `BitwardenSecret` (`bindery-oidc`) | Complete an OIDC login via Pocket ID; preserve the client ID. Env var is issuer-bound via `BINDERY_OIDC_POCKETID_ISSUER`. |
 
 ### Application signing, API, and administrative credentials
 
 | Credential | Issuer / generation | Consumers | Verification / old credential |
 |---|---|---|---|
-| `searxng/searxng-secret/SEARXNG_SECRET` | Locally generated random secret used for cryptography | SearXNG Deployment, `envFrom` | Generate a replacement, update BSM, restart, verify search and settings pages. Saved preference cookies are invalidated. |
 | `romm/romm-secret/ROMM_AUTH_SECRET_KEY` | Locally generated HS256 signing key | RomM Deployment | Rotating invalidates every session and outstanding invite link, and channel configurations sealed with a key derived from it require their URLs/secrets to be re-entered. Update BSM, restart, verify login, and restore channel configuration before discarding the old key. |
-| `f1timing/f1timing-secrets/F1TV_SECRET_KEY` | Locally generated persistent encryption key | F1 Timing Deployment | **Do not rotate.** It encrypts the saved F1 TV sign-in; upstream says to set it once and not change it. A replacement makes the saved password unreadable until the F1 account is signed in again. |
 | `pocket-id/pocket-id-secret/STATIC_API_KEY` | Pocket ID API key | Out-of-band Pocket ID management scripts | Issue a replacement in Pocket ID, update BSM and every script/consumer, verify a read-only API call, then revoke the old key. |
 | `grafana/grafana-secrets/GF_SECURITY_ADMIN_PASSWORD` | Grafana account | Grafana admin login | Change the existing account through Grafana, then update BSM; the environment variable is bootstrap-only. Verify an authenticated API/login before discarding the old password. |
 | `forgejo/forgejo-admin/password` | Forgejo break-glass account | Forgejo admin login | Change the actual account with Forgejo's admin CLI/UI, then update BSM. Verify login. Preserve `username` unless intentionally renaming the account. |
-| `semaphore/semaphore-secret/SEMAPHORE_ADMIN_PASSWORD` | Semaphore account | Semaphore admin login | Change the existing user through Semaphore, then update BSM. The environment password is bootstrap-only; verify a real login. |
 | `pocket-id/pocket-id-secret/ENCRYPTION_KEY` | Pocket ID persistent encryption key | Pocket ID data | **Preserve.** No supported re-encryption procedure is documented; losing or changing it can make encrypted data unreadable. |
-| `semaphore/semaphore-secret/SEMAPHORE_ACCESS_KEY_ENCRYPTION` | Semaphore persistent encryption key | Semaphore stored access keys | **Preserve.** No supported re-encryption procedure is documented. |
 
 ### Databases
 
@@ -164,10 +158,8 @@ Client IDs are configuration even when stored in a Secret. Preserve them unless 
 These values are explicitly retained rather than rotated:
 
 - **Pocket ID `pocket-id-secret/ENCRYPTION_KEY`** encrypts persisted Pocket ID material. No supported re-encryption procedure is documented. Changing or losing it can make existing data unreadable.
-- **Semaphore `semaphore-secret/SEMAPHORE_ACCESS_KEY_ENCRYPTION`** encrypts Semaphore's stored access keys. No supported re-encryption procedure is documented.
-- **F1 Timing `f1timing-secrets/F1TV_SECRET_KEY`** encrypts the saved F1 TV account sign-in. Upstream documents it as set once and not changed. A replacement requires signing in to F1 TV again and leaves the old saved credential unreadable, so it is not an ordinary API-token rotation.
 
-Both values were copied byte-for-byte during migration and have not been changed since. Their old RSA-encrypted ciphertext remains recoverable from Git history, so migration did not erase historical exposure. That residual risk is accepted until the upstream applications provide a tested key-rotation or re-encryption migration; do not attempt an ad hoc replacement. Revisit on upstream releases and record any supported procedure here before use. Back up the affected application data before any future attempt.
+This value was copied byte-for-byte during migration and has not been changed since. Its old RSA-encrypted ciphertext remains recoverable from Git history, so migration did not erase historical exposure. That residual risk is accepted until the upstream applications provide a tested key-rotation or re-encryption migration; do not attempt an ad hoc replacement. Revisit on upstream releases and record any supported procedure here before use. Back up the affected application data before any future attempt.
 
 ### Rotation log
 

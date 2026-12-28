@@ -44,10 +44,6 @@ services:
         url: https://linkding.beaver-cloud.ts.net
         icon: fas fa-bookmark
 
-      - name: SearXNG
-        url: https://searxng.beaver-cloud.ts.net
-        icon: fas fa-search
-
       - name: Miniflux
         url: https://miniflux.beaver-cloud.ts.net
         icon: fas fa-rss
@@ -68,27 +64,9 @@ services:
         url: https://go.beaver-cloud.ts.net
         icon: fas fa-link
 
-      - name: PokeSim
-        url: https://pokesim.beaver-cloud.ts.net
-        icon: fas fa-gamepad
-
       - name: RomM
         url: https://romm.beaver-cloud.ts.net
         icon: fas fa-dice
-
-      - name: F1 Timing
-        url: https://f1timing.beaver-cloud.ts.net
-        icon: fas fa-flag-checkered
-
-      - name: Consignment
-        url: https://consignment.beaver-cloud.ts.net
-        icon: fas fa-boxes-stacked
-
-      - name: Minecraft
-        subtitle: minecraft.beaver-cloud.ts.net:25565
-        icon: fas fa-cube
-        tag: game
-        url: "#"
 
   - name: Admin
     icon: fas fa-gear
@@ -116,10 +94,6 @@ services:
       - name: Bazarr
         url: https://bazarr.beaver-cloud.ts.net
         icon: fas fa-closed-captioning
-
-      - name: Bindery
-        url: https://bindery.beaver-cloud.ts.net
-        icon: fas fa-book-open
 
       - name: qBittorrent
         url: https://qbittorrent.beaver-cloud.ts.net
@@ -151,10 +125,6 @@ services:
       - name: Argo CD
         url: https://argocd.beaver-cloud.ts.net
         icon: fas fa-ship
-
-      - name: Semaphore
-        url: https://semaphore.beaver-cloud.ts.net
-        icon: fas fa-terminal
 
       - name: Prometheus
         url: https://prometheus.beaver-cloud.ts.net

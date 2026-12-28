@@ -42,7 +42,7 @@ spec:
 ---
 # Every external path terminates in the tailscale namespace: the HA ingress
 # ProxyGroup, the Funnel proxy and the per-Service proxies for
-# loadBalancerClass: tailscale (minecraft).
+# loadBalancerClass: tailscale.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
