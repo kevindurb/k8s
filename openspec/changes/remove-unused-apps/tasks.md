@@ -21,14 +21,25 @@
 - [x] 3.2 Delete the namespaces: `kubectl delete ns minecraft pokesim f1timing macro-tracker consignment-app searxng music-assistant bindery semaphore`. Confirm the `consignment-app` Funnel ingress is gone and `consignment.beaver-cloud.ts.net` no longer resolves. Verify the tailnet device list and remove any stale `ts-*` devices for the removed ingresses/services (operator removes most on Ingress/Service deletion; verify).
 - [x] 3.3 Delete the PVCs (namespace deletion may already have done this — verify with `kubectl get pvc -A`): `bindery-config`, `consignment-app-data`, `f1timing-data`, `macro-tracker-data`, `minecraft-data`, `music-assistant-data`, `pokesim-data`, `semaphore-data`.
 - [x] 3.4 For each remaining PV with reclaim policy `Retain`, patch `persistentVolumeReclaimPolicy: Delete` (or delete the PV directly) and confirm the backing zvol is destroyed on the owning node (`zfs list` / `zfs list -t snapshot` on drone-01..03 as appropriate). Destroy any orphaned zvols for the eight volumes explicitly; this is the explicit data-destruction step approved by the user.
+  - Additional, user-approved on 2026-12-28: the five Released NVMe-oF-era PVs of the removed apps (`pvc-08dad730-826a-4dc8-8c86-db6614938ed8` f1timing, `pvc-0a5f54a3-1431-46de-95a5-f6ec59ad6427` minecraft, `pvc-a02b05a6-85ad-4d6d-8599-f9c0def7edf4` pokesim, `pvc-ab63fc36-ed0e-4a41-91e7-5c9a6f6652fc` consignment-app, `pvc-dee8cf00-59a7-4117-8087-9f7ebf048160` semaphore) were deleted and their `rust/k8s/volumes` zvols on drone-04 destroyed.
 - [x] 3.5 Release (delete, do not wipe data) the static NFS PVs `bindery-nas-media` and `music-assistant-nas-media` once their claims are gone; confirm `/media` on drone-04 is untouched (the `Books`/`Audiobooks` directories remain — removing them is out of scope).
 - [x] 3.6 Verify no pods, PVCs, PVs, Ingresses, or Gatus ConfigMaps reference the removed apps (`kubectl get all,pvc,pv,ingress -A | grep -E 'minecraft|pokesim|f1timing|macro-tracker|consignment|searxng|music-assistant|bindery|semaphore'` returns nothing).
 
 ## 4. Credentials and external systems
 
-- [ ] 4.1 Delete the BSM entries — BLOCKED: cluster `bw-auth-token` is read-only; needs the read-write BSM token or the user to delete the 12 entries listed in the task.: `f1timing/f1timing-secrets/F1TV_SECRET_KEY`, `macro-tracker/...` (both the OIDC and Mealie entries — enumerate from `apps/macro-tracker/*bitwarden-secret.yml` in git before deletion), `searxng/searxng-secret/SEARXNG_SECRET`, `bindery/bindery-oidc/BINDERY_OIDC_POCKETID_CLIENT_SECRET`, `semaphore/semaphore-secret/*` (enumerate all keys in the file before deleting). Use the BSM CLI/UI; do not print secret values.
+- [ ] 4.1 User-handled (cluster `bw-auth-token` is read-only): delete these 9 BSM entries in project `k8s`:
+  - `f1timing/f1timing-secrets/F1TV_SECRET_KEY` (`8e279e63-6536-4f31-bf4d-b515004950d3`)
+  - `macro-tracker/macro-tracker-oidc/OIDC_CLIENT_ID` (`52e4233c-fc4a-461b-a3d0-b51a01159a40`)
+  - `macro-tracker/macro-tracker-oidc/OIDC_CLIENT_SECRET` (`e95d9f3f-8599-408d-863a-b51a0115b46d`)
+  - `macro-tracker/macro-tracker-mealie/MEALIE_API_TOKEN` (`917dc571-77a6-4308-a1ea-b51a0187f117`)
+  - `searxng/searxng-secret/SEARXNG_SECRET` (`b91c355d-a66e-44e5-8382-b5150046b93b`)
+  - `bindery/bindery-oidc/BINDERY_OIDC_POCKETID_CLIENT_SECRET` (`c1a4f7b9-e977-4582-aa05-b520012d4f10`)
+  - `semaphore/semaphore-secret/SEMAPHORE_ACCESS_KEY_ENCRYPTION` (`df7627df-0120-4fb6-8934-b515004faa9b`)
+  - `semaphore/semaphore-secret/SEMAPHORE_ADMIN_PASSWORD` (`0de468e8-7112-47b1-afbd-b515004faae4`)
+  - `semaphore/semaphore-secret/SEMAPHORE_OIDC_PROVIDERS` (`269c4509-2284-4ad6-9b87-b515004fab25`)
+  (Names verified against the committed BitwardenSecret manifests.)
 - [x] 4.2 Delete the Pocket ID clients: `macro-tracker`, `bindery`, `semaphore` (the one referenced by `SEMAPHORE_OIDC_PROVIDERS`), and any client for `music-assistant` or `consignment-app` if one was created during their deploys. Verify none appear in the client list afterwards.
-- [ ] 4.3 Check the tailnet policy — BLOCKED: kevindurb/infra is archived (read-only). Policy edit prepared as commit chore/remove-unused-games-funnel-tags in a local worktree (~/projects/infra-tailnet-prune); cannot push. Retarget when the new policy repo is known. (`kevindurb/infra`, `tailnet/policy.hujson`) and open a PR there if `tag:games` (minecraft) and `tag:funnel` (consignment-app) are now unused; `tag:infra` stays (argocd, omada), `tag:apps` stays (minus the removed members, which that repo tracks separately).
+- [ ] 4.3 User-handled (console): kevindurb/infra is archived (read-only); the user will remove `tag:games`, `tag:funnel`, `group:game-players` and the related grants/autoApprover/test entries from the tailnet policy in the Tailscale admin console. Reference: prepared edit at branch `chore/remove-unused-games-funnel-tags` in `~/projects/infra-tailnet-prune` (based on the archived `origin/main`). `tag:infra` stays (argocd, omada); `tag:apps` stays (minus the removed members, tracked in that repo separately).
 - [x] 4.4 Confirm no `bw-auth-token` remains in any removed namespace (namespaces are deleted; nothing should remain).
 
 ## 5. OpenSpec housekeeping

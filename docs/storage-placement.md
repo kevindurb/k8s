@@ -10,6 +10,14 @@ the teardown below). What remains is **phase 2**: destruction of the 43
 gated on the post-migration soak — target **2026-11-27**. Do not run phase 2
 before then without re-confirming.
 
+**Update 2026-12-28:** the soak target has passed. Five of the Released PVs —
+the ones belonging to the removed `f1timing` (30Gi), `minecraft` (10Gi),
+`pokesim` (10Gi), `consignment-app` (1Gi) and `semaphore` (5Gi) apps — were
+deleted along with their zvols on `rust` (`rust/k8s/volumes/pvc-*`, via the
+`remove-unused-apps` change). **38 of the 43 remain**, pending the phase-2
+decision. The `immich-data` zvol (318 GiB) is still included in the phase-2
+scope.
+
 The sections below are kept as the historical record; the "Released PVs remain"
 picture described there no longer applies to the driver, which is gone.
 
@@ -794,10 +802,10 @@ uncommitted local edits).
 
 **Phase 2 — after the soak (target 2026-11-27):**
 
-- [ ] Delete the 43 `Released` PVs (`kubectl delete pv`) and `zfs destroy -r`
+- [ ] Delete the remaining 38 `Released` PVs (`kubectl delete pv`) and `zfs destroy -r`
   their zvols under `rust/k8s/volumes` (this clears the ~1,800 sanoid snapshots).
   Includes the `immich-data` zvol (318 GiB). Do **not** do this before the soak
-  ends.
+  ends. (5 of 43 were destroyed 2026-12-28 with the removed apps.)
 - [ ] `zfs destroy -r rust/k8s` (drops the `rust/k8s/volumes` and
   `rust/k8s/snapshots` datasets).
 - [ ] **sanoid** drops to drone-04 only (`rust/media`); the `[rust/k8s/volumes]`

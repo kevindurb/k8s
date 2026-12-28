@@ -94,7 +94,7 @@ drone-04 hosts the `rust` ZFS pool and exports `/media` (bulk media, including I
 - App volumes are unaffected by a drone-04 reboot; there is no NVMe-oF/NVMe-based dependency left.
 - Stop timeouts are 15 s, not Fedora's 90 s: `system.conf.d/zz-shutdown-timeout.conf` overrides `/usr/lib/systemd/system.conf.d/longer-default-shutdown-timeout.conf`, because container scopes that ignore SIGTERM (s6-overlay supervisors; gpu-operator's validator used to loop on `sleep 86400` until the operator was retired on 2026-11-19) each burned the full 90 s, twice if they survived SIGKILL — 3m30s to power off drone-01. The drop-in **filename is load-bearing**: system.conf.d files are applied in lexicographic order and the last assignment wins, so anything named `10-`/`90-` sorts before `longer-…` and loses.
 - bootc 3-way merges `/etc`: a file hand-edited on a node keeps winning over a changed image copy. When patching a unit live, make it byte-identical to the overlay copy.
-- The democratic-csi/NVMe-oF teardown (removed 2026-11-23): the `zfs-generic-nvmeof-csi` StorageClass, the driver, `nvmet.service`, and the loopback initiator on drone-04 are all gone; the 43 Released PVs and their zvols are pending deletion after the post-migration soak (see `docs/storage-placement.md`).
+- The democratic-csi/NVMe-oF teardown (removed 2026-11-23): the `zfs-generic-nvmeof-csi` StorageClass, the driver, `nvmet.service`, and the loopback initiator on drone-04 are all gone; the 38 Released PVs and their zvols are pending deletion after the post-migration soak (5 belonged to apps removed on 2026-12-28 and were destroyed with them) (see `docs/storage-placement.md`).
 
 ### CI
 
