@@ -27,7 +27,7 @@
 
 ## 4. Credentials and external systems
 
-- [ ] 4.1 User-handled (cluster `bw-auth-token` is read-only): delete these 9 BSM entries in project `k8s`:
+- [x] 4.1 User-handled (verified gone 2026-12-28: 42 -> 33 secrets, all 9 target entries confirmed deleted): delete these 9 BSM entries in project `k8s`:
   - `f1timing/f1timing-secrets/F1TV_SECRET_KEY` (`8e279e63-6536-4f31-bf4d-b515004950d3`)
   - `macro-tracker/macro-tracker-oidc/OIDC_CLIENT_ID` (`52e4233c-fc4a-461b-a3d0-b51a01159a40`)
   - `macro-tracker/macro-tracker-oidc/OIDC_CLIENT_SECRET` (`e95d9f3f-8599-408d-863a-b51a0115b46d`)
@@ -39,7 +39,7 @@
   - `semaphore/semaphore-secret/SEMAPHORE_OIDC_PROVIDERS` (`269c4509-2284-4ad6-9b87-b515004fab25`)
   (Names verified against the committed BitwardenSecret manifests.)
 - [x] 4.2 Delete the Pocket ID clients: `macro-tracker`, `bindery`, `semaphore` (the one referenced by `SEMAPHORE_OIDC_PROVIDERS`), and any client for `music-assistant` or `consignment-app` if one was created during their deploys. Verify none appear in the client list afterwards.
-- [ ] 4.3 User-handled (console): kevindurb/infra is archived (read-only); the user will remove `tag:games`, `tag:funnel`, `group:game-players` and the related grants/autoApprover/test entries from the tailnet policy in the Tailscale admin console. Reference: prepared edit at branch `chore/remove-unused-games-funnel-tags` in `~/projects/infra-tailnet-prune` (based on the archived `origin/main`). `tag:infra` stays (argocd, omada); `tag:apps` stays (minus the removed members, tracked in that repo separately).
+- [x] 4.3 User-handled (console); done per user 2026-12-28: kevindurb/infra is archived (read-only); the user will remove `tag:games`, `tag:funnel`, `group:game-players` and the related grants/autoApprover/test entries from the tailnet policy in the Tailscale admin console. Reference: prepared edit at branch `chore/remove-unused-games-funnel-tags` in `~/projects/infra-tailnet-prune` (based on the archived `origin/main`). `tag:infra` stays (argocd, omada); `tag:apps` stays (minus the removed members, tracked in that repo separately).
 - [x] 4.4 Confirm no `bw-auth-token` remains in any removed namespace (namespaces are deleted; nothing should remain).
 
 ## 5. OpenSpec housekeeping
