@@ -63,7 +63,7 @@ spec:
               port: http
             periodSeconds: 30
             failureThreshold: 3
-        - image: ghcr.io/kiwigrid/k8s-sidecar:2.18.1@sha256:5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da
+        - image: ghcr.io/kiwigrid/k8s-sidecar:2.20.1@sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42
           name: config-sync
           env:
             - name: FOLDER
