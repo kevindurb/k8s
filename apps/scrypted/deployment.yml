@@ -23,7 +23,7 @@ spec:
             claimName: volume
       containers:
         - name: scrypted
-          image: ghcr.io/koush/scrypted:v0.151.6-noble-amd@sha256:97eb970b72ebc45447fec25dc19ce18f48942d9f8c5b099f0ee033769066b165
+          image: ghcr.io/koush/scrypted:v0.151.7-noble-amd@sha256:d1b0f04ba224efa7c8ed257f900c4b64e462359e5ec7f2238b15b08c0aed2a81
           env:
             - name: TZ
               value: America/Denver
